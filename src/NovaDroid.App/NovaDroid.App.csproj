@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>NovaDroid</AssemblyName>
+    <RootNamespace>NovaDroid.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\novadroid.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NovaDroid.Core\NovaDroid.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\assets\novadroid.ico" Link="Assets\novadroid.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The portable folder layout: assets travel next to the executable. -->
+    <None Include="..\..\assets\runtime-manifest.json" Link="assets\runtime-manifest.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Include="..\..\assets\nova-helper.jar" Link="assets\nova-helper.jar" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

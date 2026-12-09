@@ -1,0 +1,130 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="NovaDroid.App.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="NovaWindow">#0F1117</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaSidebar">#141824</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaCard">#1A1F2E</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaCardHover">#222839</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaStroke">#2A3146</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaText">#EEF1F8</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaMuted">#9AA3B8</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaGood">#3DD68C</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaBad">#FF6B7A</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaWarn">#FFC15E</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="NovaWindow">#F4F6FB</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaSidebar">#EAEDF6</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaCard">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaCardHover">#EFF2FA</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaStroke">#DDE2EF</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaText">#171B28</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaMuted">#5C657C</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaGood">#12804E</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaBad">#C4283C</SolidColorBrush>
+          <SolidColorBrush x:Key="NovaWarn">#9A6200</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <LinearGradientBrush x:Key="NovaAccent" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#7C5CFF" />
+        <GradientStop Offset="1" Color="#14A8D0" />
+      </LinearGradientBrush>
+      <FontFamily x:Key="NovaIcons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#7C5CFF" />
+        <ColorPaletteResources x:Key="Light" Accent="#6A48E8" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource NovaMuted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.icon">
+      <Setter Property="FontFamily" Value="{StaticResource NovaIcons}" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource NovaCard}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource NovaStroke}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.accent /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource NovaAccent}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource NovaAccent}" />
+      <Setter Property="Opacity" Value="0.9" />
+    </Style>
+    <Style Selector="Button.accent:disabled /template/ ContentPresenter">
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+
+    <Style Selector="Button.tool">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.tool:disabled /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="Button.tool.on /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource NovaAccent}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="ListBox.nav">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.nav ListBoxItem">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Margin" Value="0,1" />
+      <Setter Property="Padding" Value="12,9" />
+    </Style>
+
+    <Style Selector="Control.fade">
+      <Style.Animations>
+        <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="Forward">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </Application.Styles>
+</Application>

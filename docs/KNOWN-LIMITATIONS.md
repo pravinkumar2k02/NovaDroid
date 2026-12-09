@@ -1,0 +1,68 @@
+# Known limitations (0.1.0)
+
+Things that do not work, are unproven, or behave differently from what you might expect. "Not tested" means exactly that:
+the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md](TEST-RESULTS.md) for the evidence.
+
+## Platform and hardware
+
+* **Windows on ARM64 is unsupported.** Google's Android Emulator for Windows is x64-only, and NovaDroid sits on top of it.
+* **Windows 10, AMD CPUs, discrete GPUs: not tested.** NovaDroid was built and run on one Windows 11 / Intel / integrated-graphics PC.
+  Nothing in the code is Windows-11-only, but that is a statement about the code, not a test result.
+* **Hardware virtualization is required for useful speed.** Running with it off (`-accel off`) is selectable but untested and
+  expected to be very slow. WHPX (the Windows Hypervisor Platform feature) must be enabled; NovaDroid cannot enable it for you
+  without administrator rights and does not try.
+* **Software-only graphics (SwiftShader) has never been booted by NovaDroid.** The automatic fallback to it is unit-tested only.
+* The graphics rendering path copies each frame through the gRPC stream into a bitmap. It reached 42–54 frames per second at
+  720×1280 on the test PC; that is enough for apps and light games, not a substitute for a native-window emulator for
+  demanding 3D games. Higher resolutions will be slower.
+
+## Android images and Google services
+
+* Only the **AOSP image** has been booted by tests. The **Google APIs** and **Google Play** images are in the manifest and the Setup
+  page but are **not tested**. Consequently **Google sign-in, the Play Store and Google Play services are NOT TESTED**.
+* ARM-to-x86 app translation (offered by the Google images) is **not tested**. On the AOSP image, apps that contain only
+  ARM code are refused with an explanation.
+* Apps that need Google services, use Play Integrity or detect emulators will not work. NovaDroid does not and will not work around
+  that (see [LICENSING-AND-GOOGLE.md](LICENSING-AND-GOOGLE.md)).
+* The engine and images come from Google under the Android SDK licence, whose scope is app development. See the licensing note
+  before using NovaDroid for anything else.
+
+## Features that exist but are only lightly verified
+
+* **Microphone and camera passthrough**: implemented as opt-in; the opt-in prompts and engine flags are unit-tested, but real
+  capture has not been tried.
+* **Keyboard mapping**: the editor, the key map engine and its coordinate maths are tested (unit tests; touch delivery through the
+  engine). Playing a real game with WASD and mouse-look has **not** been tried.
+* **Several instances**: creating, renaming, deleting, switching, backup and restore are tested. **Running two instances at the same
+  time is not tested.**
+* **Rotation**: portrait/landscape coordinates were measured on the test PC; the two upside-down orientations are inferred, not measured.
+* **Light theme**: looked at on all pages; no automated check.
+* **Closing the window while Android runs** was checked once (the window closed and every process was gone after 6.4 s); the
+  "Shutting down Android safely…" overlay was not seen during that check.
+* **The Setup page's first-run download in the GUI** was not clicked through on a clean PC. The same installer code was exercised by
+  the end-to-end `setup` command on a PC where the Android SDK licence had already been accepted, plus unit tests with a fake
+  server (checksum failure, resume, no licence → no download, zip-slip). The licence screen and the accept checkbox have been seen but not used to install.
+
+## Behaviour you may notice
+
+* **Boots are slow on battery.** The first boot took about 7 minutes on battery and 34–48 seconds on mains power on the test PC.
+  NovaDroid opts the engine out of Windows power throttling and warns when it detects battery, but cannot remove the effect.
+* **Every start is a full Android boot.** Stopping Android is a clean power-off (5–9 s), not a saved snapshot, so there is no
+  instant-resume; your apps and data persist, open apps do not.
+* **Wheel scrolling is emulated with a drag.** The engine's mouse-wheel event never reaches apps, so one wheel notch becomes a short
+  swipe. It scrolls lists and pages, but it is not pixel-precise and zooming with Ctrl+wheel is not supported.
+* **Text typed with non-ASCII characters** goes through the clipboard (and overwrites it) because the engine only types ASCII.
+* The Windows-side network check can fail on PCs where security software intercepts or aborts connections from unsigned programs. On the test
+  PC (a managed corporate laptop) it failed intermittently in earlier runs and passed in the last full run. NovaDroid reports the failure and tells
+  you whether Android's own connectivity is fine; it does not try to evade the software.
+* **The release is not code-signed**, so Windows SmartScreen and some security products will warn about it. Verify the SHA-256 from the
+  release page.
+* Folders in cloud-synced locations (OneDrive, Dropbox) or with non-English characters in the path can break the engine. NovaDroid warns at start.
+* Only one NovaDroid window can run per folder.
+
+## Not built
+
+* No built-in Android launcher/home replacement, no app store of its own, no Windows shortcuts into individual Android apps.
+* No gamepad mapping, macros, screen recording or sharing the screen to other devices.
+* No automatic update of NovaDroid or the pinned Google packages; updating means a new release with a new manifest.
+* No localisation (English only).

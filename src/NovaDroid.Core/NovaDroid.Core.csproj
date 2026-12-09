@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" Version="3.36.2" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Apache-2.0, from the Android Open Source Project. See THIRD-PARTY-NOTICES.md. -->
+    <Protobuf Include="Protos\emulator_controller.proto" GrpcServices="Client" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="NovaDroid.Core.Tests" />
+  </ItemGroup>
+</Project>

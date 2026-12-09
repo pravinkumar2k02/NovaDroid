@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NovaDroid.Core/NovaDroid.Core.csproj" />
+    <Project Path="src/NovaDroid.App/NovaDroid.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NovaDroid.Core.Tests/NovaDroid.Core.Tests.csproj" />
+    <Project Path="tests/NovaDroid.E2E/NovaDroid.E2E.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,76 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:NovaDroid.App.Views"
+        x:Class="NovaDroid.App.Views.MainWindow"
+        Title="NovaDroid Portable"
+        Icon="avares://NovaDroid/Assets/novadroid.ico"
+        Width="1200" Height="800" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource NovaWindow}">
+
+  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="Auto,*">
+
+    <Border x:Name="Sidebar" Grid.RowSpan="3" Width="214"
+            Background="{DynamicResource NovaSidebar}"
+            BorderBrush="{DynamicResource NovaStroke}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="10,14">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8,0,0,16">
+          <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource NovaAccent}">
+            <TextBlock Text="✦" Foreground="White" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="NovaDroid" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="4,10,4,0">
+          <TextBlock Classes="muted" Text="Instance" />
+          <ComboBox x:Name="InstanceBox" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <ScrollViewer>
+          <ListBox x:Name="Nav" Classes="nav" SelectionMode="AlwaysSelected" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <Border x:Name="Toolbar" Grid.Column="1" Padding="10,6"
+            BorderBrush="{DynamicResource NovaStroke}" BorderThickness="0,0,0,1">
+      <WrapPanel x:Name="ToolPanel" ItemSpacing="2" LineSpacing="2" />
+    </Border>
+
+    <Panel Grid.Column="1" Grid.Row="1">
+      <views:DevicePage x:Name="Device" />
+      <ContentControl x:Name="PageHost" IsVisible="False" />
+    </Panel>
+
+    <Border x:Name="StatusBar" Grid.Column="1" Grid.Row="2" Padding="14,6"
+            BorderBrush="{DynamicResource NovaStroke}" BorderThickness="0,1,0,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="18">
+          <TextBlock x:Name="CpuText" Classes="muted" FontSize="12" ToolTip.Tip="Share of all processor threads used by the Android engine" />
+          <TextBlock x:Name="RamText" Classes="muted" FontSize="12" ToolTip.Tip="Memory used by the Android engine" />
+          <TextBlock x:Name="FpsText" Classes="muted" FontSize="12" ToolTip.Tip="Frames received per second. A still screen produces none." />
+          <TextBlock x:Name="NetText" Classes="muted" FontSize="12" ToolTip.Tip="Android's own view of its internet connection" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse x:Name="StateDot" Width="9" Height="9" VerticalAlignment="Center" />
+          <TextBlock x:Name="StateText" FontSize="12" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Border x:Name="ToastPanel" Grid.Column="1" Grid.Row="1" IsVisible="False" IsHitTestVisible="False"
+            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20" MaxWidth="620"
+            Padding="16,10" CornerRadius="10"
+            Background="{DynamicResource NovaCardHover}" BorderBrush="{DynamicResource NovaStroke}" BorderThickness="1"
+            BoxShadow="0 6 24 0 #60000000">
+      <TextBlock x:Name="ToastText" TextWrapping="Wrap" />
+    </Border>
+
+    <Border x:Name="ClosingOverlay" Grid.RowSpan="3" Grid.ColumnSpan="2" IsVisible="False" Background="#D00F1117">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+        <ProgressBar IsIndeterminate="True" Width="260" />
+        <TextBlock Text="Shutting down Android safely…" Foreground="White" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

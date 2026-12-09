@@ -1,0 +1,119 @@
+# Test results – NovaDroid 0.1.0
+
+Statuses are exactly: **PASS** (run, behaved as described), **FAIL** (run, did not), **NOT TESTED** (not run, no evidence either way) and
+**UNSUPPORTED** (known not to work by design). Nothing here is inferred from "it should work".
+
+All runs happened on **one PC** between 2026-12-08 and 2026-12-09: Windows 11 Enterprise (build 26200), Intel Core 5 220U (12 threads),
+31.7 GB RAM, Intel integrated graphics, hardware virtualization on (Windows Hypervisor Platform available), a managed corporate laptop
+with VPN and security software. Android image: Android 16 (API 36) AOSP x86_64, engine 37.3.10, platform-tools 37.0.3.
+
+## 1. Platform matrix
+
+| Platform | Status | Notes |
+|---|---|---|
+| Windows 11 x64, Intel CPU, integrated GPU, virtualization on | **PASS** | Everything in sections 2–4 |
+| Windows 10 x64 | **NOT TESTED** | |
+| AMD CPU (Ryzen etc.) | **NOT TESTED** | |
+| Windows 11/10 on ARM64 | **UNSUPPORTED** | Google's Android Emulator for Windows is x64-only |
+| Intel integrated GPU, hardware graphics (`-gpu host`) | **PASS** | 42–54 frames/s at 720×1280 while swiping |
+| NVIDIA / AMD discrete GPU | **NOT TESTED** | |
+| Virtualization off (`-accel off`) | **NOT TESTED** | Expected to be very slow |
+| Software graphics (SwiftShader) | **NOT TESTED** | Fallback ordering is unit-tested; never booted |
+| Running on battery power | **PASS** (slow) | Observed during development, not part of the suite: first boot about 7 minutes versus 34–48 s on mains |
+| Low and High performance profiles | **NOT TESTED** | Planner arithmetic is unit-tested; only Balanced was booted |
+
+## 2. Automated unit tests
+
+`tests/NovaDroid.Core.Tests`: **175 tests, 175 passed, 0 failed, 0 skipped** (about 2 s, run 2026-12-09 on the final source).
+Areas: performance planner and host info, screen-coordinate mapping (including all rotations) and scroll gesture, key maps, binary-XML parser
+(with fuzzed input), APK inspection and install-failure interpretation, adb argument quoting and output parsing, engine arguments (microphone
+opt-in, `-no-metrics`, `-grpc-use-token`), AVD privacy defaults, instance backup/restore and path-safety, portable environment, process job
+(kill-on-close), manifest validity, licence acceptance, runtime installer with a fake HTTP server (success, bad checksum, no licence → no
+download, resume, zip-slip, extraction), system-image scan, portable layout, config store, logging and token scrubbing, support-bundle
+redaction. Status: **PASS**.
+
+## 3. End-to-end tests against the real Android engine
+
+`tests/NovaDroid.E2E`, full run 2026-12-09, **26 checks, 26 PASS, 0 FAIL** (about 10 minutes). The detail text is what the tool printed.
+
+| Check | Status | What was observed |
+|---|---|---|
+| boot | PASS | 46 s; virtual Wi-Fi; hardware graphics (Android Emulator OpenGL ES Translator on Intel Graphics); 4 cores, 3072 MB, 720×1280 |
+| frames | PASS | 720×1280 frames, 410 frames in 10 s while swiping (42 frames/s) |
+| network | PASS | Windows adapter, DNS (78 ms) and HTTPS (HTTP 204); Android eth0/wlan0, "default network is validated", DNS, HTTPS 204 |
+| apk-invalid | PASS | A text file named `.apk` was rejected with a plain explanation |
+| apk-install | PASS | Test app `com.novadroid.testapp` installed |
+| apk-list | PASS | 13 launchable apps; label and icon read for the test app |
+| apk-launch | PASS | Activity created, process running |
+| touch | PASS | Tap and drag arrived at the exact coordinates (360,768) |
+| multitouch | PASS | Two simultaneous touch points reached the app |
+| wheel | PASS | Two wheel notches arrived as one finger drag, with down, move, up |
+| keyboard | PASS | Capitals, digits, punctuation typed; Backspace deletes |
+| navigation | PASS | Home, Recents and Back |
+| clipboard | PASS | Windows text set on the Android clipboard and pasted with Ctrl+V |
+| app-internet | PASS | The installed app completed an HTTPS request (204) |
+| audio | PASS | A tone reached the Windows audio session (peak 0.005, quiet but above silence); per-app mute works |
+| rotation | PASS | App saw landscape then portrait; frames 720×1280, 1280×720, 720×1280; a click at (200,600) in landscape reached the app at the mapped panel coordinates |
+| screenshot | PASS | 86 KB PNG |
+| files | PASS | File sent to Android, listed, copied back unchanged |
+| storage | PASS | 0.48 of 8.30 GB used; sizes for 13 apps |
+| persistence | PASS | App data survived a full stop and start (second boot 45 s) |
+| crash-recovery | PASS | Engine killed: failure reported, crash report saved, restart succeeded with data intact |
+| resolution | PASS | Changed to 1080×1920 at density 420; Android reported both |
+| move-folder | PASS | Folder renamed while stopped; Android booted from the new path with data intact |
+| backup-restore | PASS | 0.97 GB backup restored the earlier app data |
+| apk-uninstall | PASS | Removed and no longer listed |
+| shutdown | PASS | Clean power-off in 8 s; no engine, helper or adb process left |
+
+Earlier in the project the same suite found real problems that were fixed (see section 6); the 26/26 result is from the final code.
+
+## 4. The packaged release, and the GUI
+
+| Check | Status | What was observed |
+|---|---|---|
+| Release zip builds with its own checks | PASS | `scripts/package.ps1`: no APK, key, disk image, `emulator.exe`/`adb.exe`, user name, PC name or profile path inside |
+| `NovaDroid.exe` from the unzipped release starts without a .NET install | PASS | Unzipped to a plain path outside OneDrive, started with no `DOTNET_ROOT` and no `NOVADROID_ROOT` |
+| Setup page recognises already-downloaded Google files | PASS | The AOSP image showed as "(installed)"; "Create an Android instance" enabled. For this check `runtime` and `android` were linked (junctions) to files downloaded earlier, so **no download was exercised** |
+| Create an instance, press Start Android, see Android in the window | PASS | Fresh instance booted in 101 s (a first boot also formats the data disk); home screen drawn in the NovaDroid window |
+| Status bar reports "Internet connected" after boot | PASS | Within 4 s of the first check |
+| Close the window while Android is running | PASS | Window and all processes gone after 7.5 s (6.4 s on an earlier run). The "Shutting down Android safely…" overlay was not observed |
+| All nine pages in the dark theme | PASS | Looked at: Home, Installed apps, Install APK, Settings, Performance, Keyboard mapping, Screenshots, File sharing, Diagnostics |
+| All nine pages in the light theme | PASS | Looked at once on a contact sheet; text and controls readable. Visual only, no automated check |
+| Mouse, right/middle click, wheel, keyboard typed into Android through the real window | PASS | Posted window messages into the running app; results confirmed from inside Android (logcat of the test app) |
+| Key-mapping badge and F12 toggle | PASS | Badge "Keyboard mapping on · F12 to turn off" shown |
+| File sharing page: send, list, "Android storage" figures | PASS | Figures appeared after the first measurement |
+| Install page: choosing an APK in the Windows file picker | NOT TESTED | The picker opened from a real click, but its native dialog could not be driven by the automation used here. The install itself is covered by the `apk-install` end-to-end check, which uses the same code |
+| Install page: drag and drop of `.apk` files | NOT TESTED | |
+| Downloading Google's files through the Setup page on a PC that has nothing yet | NOT TESTED | The downloader was exercised by the E2E `setup` command (engine, platform-tools and AOSP image, about 1.3 GB, 137 s, checksums verified) and by the unit tests with a fake server, not by clicking through the page. The licence screen was displayed and its text loaded; the licence had been accepted earlier on this PC |
+
+## 5. Not tested at all
+
+| Area | Status |
+|---|---|
+| Google APIs image, Google Play image, Google sign-in, Play Store | **NOT TESTED** |
+| 64-bit ARM app translation | **NOT TESTED** |
+| Microphone and camera passthrough | **NOT TESTED** |
+| Two instances running at the same time | **NOT TESTED** |
+| Keyboard mapping while playing a real game (WASD, mouse-look) | **NOT TESTED** |
+| Upside-down orientations (180°, 270°) | **NOT TESTED** (formulas inferred from the measured 90° case; unit-tested only) |
+| Third-party apps (anything other than the project's own test app) | **NOT TESTED** |
+| Code-signed binary / SmartScreen reputation | **UNSUPPORTED** (the release is not signed) |
+
+## 6. Problems the testing found
+
+Kept here so nobody has to rediscover them.
+
+* **Engine's mouse-wheel event never reaches apps.** Replaced by a synthetic finger drag (`ScrollGesture`). Verified by the `wheel` check.
+* **Stale engine token.** A killed engine leaves a discovery file whose ports a later run reuses, so the next start read an old token and failed with
+  "Unauthenticated". Fixed by deleting stale files before launch, accepting only a token that passes an authenticated call, and remembering rejected tokens.
+  Verified with a planted stale file; tokens are also scrubbed from logs.
+* **Network crash in the engine's network simulator** with an older engine (37.2.12) on a PC with injected third-party DLLs: no networking at all.
+  The newer engine (37.3.10) works, and NovaDroid falls back to simulated mobile data when the virtual Wi-Fi cannot start. Cause not proven.
+* **Windows 11 power throttling** made boots several times slower; NovaDroid opts its processes out. Battery power still slows boots.
+* **Engine screenshot transport** only accepts shared-memory files from inside the engine's TEMP; NovaDroid places them there.
+* **"Internet not connected" shown for up to 15 s after boot** because of the status-bar check interval; now rechecks every 4 s until online (verified on the packaged build).
+* **Windows-side HTTPS check aborted intermittently** by security software on this PC (it passed in the final run). Not worked around.
+
+## 7. How to reproduce
+
+See [BUILD.md](../BUILD.md): unit tests need nothing but the .NET SDK; the end-to-end suite needs the Android SDK licence to have been accepted by whoever runs it.

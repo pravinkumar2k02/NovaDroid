@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Version>0.1.0</Version>
+    <Product>NovaDroid Portable</Product>
+    <Company>NovaDroid</Company>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Keep machine paths out of the shipped binaries. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/novadroid/</PathMap>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+</Project>

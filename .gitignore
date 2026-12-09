@@ -1,0 +1,16 @@
+bin/
+obj/
+artifacts/
+dist/
+*.user
+.vs/
+.idea/
+# Downloaded at run time from Google; never committed or redistributed.
+runtime/emulator/
+runtime/platform-tools/
+android/system-images/
+data/
+logs/
+*.apk
+*.keystore
+local.properties
