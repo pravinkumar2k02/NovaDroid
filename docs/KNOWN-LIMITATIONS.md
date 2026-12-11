@@ -1,4 +1,4 @@
-# Known limitations (0.1.0)
+# Known limitations (0.2.0)
 
 Things that do not work, are unproven, or behave differently from what you might expect. "Not tested" means exactly that:
 the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md](TEST-RESULTS.md) for the evidence.
@@ -6,7 +6,8 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
 ## Platform and hardware
 
 * **Windows on ARM64 is unsupported.** Google's Android Emulator for Windows is x64-only, and NovaDroid sits on top of it.
-* **Windows 10, AMD CPUs, discrete GPUs: not tested.** NovaDroid was built and run on one Windows 11 / Intel / integrated-graphics PC.
+* **Windows 10: not tested.** NovaDroid has been run on two Windows 11 PCs: Intel with integrated graphics (full test suite, 0.1.0)
+  and AMD with an NVIDIA GPU (a smaller set of checks, 0.2.0).
   Nothing in the code is Windows-11-only, but that is a statement about the code, not a test result.
 * **Hardware virtualization is required for useful speed.** Running with it off (`-accel off`) is selectable but untested and
   expected to be very slow. WHPX (the Windows Hypervisor Platform feature) must be enabled; NovaDroid cannot enable it for you
@@ -18,8 +19,9 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
 
 ## Android images and Google services
 
-* Only the **AOSP image** has been booted by tests. The **Google APIs** and **Google Play** images are in the manifest and the Setup
-  page but are **not tested**. Consequently **Google sign-in, the Play Store and Google Play services are NOT TESTED**.
+* Android 9 to 16 are offered, but few have been run. **Android 16 AOSP** passed the full test suite in 0.1.0, **Android 11 AOSP**
+  passed boot, app install, input and rotation checks, and **Android 16 with Google Play** has been booted to its home
+  screen. The other images have not been booted, and **Google sign-in, the Play Store and Google Play services are NOT TESTED**.
 * ARM-to-x86 app translation (offered by the Google images) is **not tested**. On the AOSP image, apps that contain only
   ARM code are refused with an explanation.
 * Apps that need Google services, use Play Integrity or detect emulators will not work. NovaDroid does not and will not work around

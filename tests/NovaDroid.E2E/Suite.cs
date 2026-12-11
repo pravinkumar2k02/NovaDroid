@@ -459,8 +459,10 @@ internal sealed class Suite(PortableLayout layout, ConfigStore store, string ima
             var size = $"{f.Width}x{f.Height}@{f.Rotation}";
             lock (sizes) if (sizes.LastOrDefault() != size) sizes.Add(size);
         });
+        // The screen is landscape by default, so a quarter turn may go either way.
+        var (start, turned) = _hardware.Width > _hardware.Height ? ("landscape", "portrait") : ("portrait", "landscape");
         await _session.Control!.SetRotationAsync(1);
-        await WaitForLog("config orientation=landscape", 25);
+        await WaitForLog($"config orientation={turned}", 25);
         await Task.Delay(3000);
 
         // Record how touch coordinates map while rotated.
@@ -473,10 +475,10 @@ internal sealed class Suite(PortableLayout layout, ConfigStore store, string ima
 
         await ClearLog();
         await _session.Control.SetRotationAsync(0);
-        await WaitForLog("config orientation=portrait", 25);
+        await WaitForLog($"config orientation={start}", 25);
         string seen;
         lock (sizes) seen = string.Join(" ", sizes);
-        return $"app saw landscape then portrait; frames {seen}; sent (200,600) in landscape, app got: {touch}";
+        return $"app saw {turned} then {start}; frames {seen}; sent (200,600) while turned, app got: {touch}";
     }
 
     private async Task<string> Screenshot()

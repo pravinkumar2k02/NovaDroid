@@ -18,6 +18,7 @@ public sealed class SetupPage : UserControl, IPage
 {
     private readonly MainWindow _owner;
     private readonly StackPanel _hardware = Ui.Column(4);
+    private readonly ComboBox _version = new() { MinWidth = 240 };
     private readonly StackPanel _images = Ui.Column(10);
     private readonly TextBox _licenseText = new()
     {
@@ -33,12 +34,16 @@ public sealed class SetupPage : UserControl, IPage
     private readonly TextBlock _destination = Ui.Muted("");
     private IReadOnlyList<LicenseText> _licenses = [];
     private string _imageId;
+    private bool _fillingVersions;
     private CancellationTokenSource? _work;
 
     public SetupPage(MainWindow owner)
     {
         _owner = owner;
-        _imageId = AppServices.Manifest.Images[0].Id;
+        // Open on something that is already downloaded, otherwise on the newest version.
+        var images = AppServices.Manifest.Images;
+        _imageId = (images.FirstOrDefault(i => i.IsInstalled(AppServices.Layout)) ?? images[0]).Id;
+        _version.SelectionChanged += (_, _) => OnVersionChanged();
         _showLicense = Ui.Button("Show licence", () => _ = ShowLicenseAsync());
         _install = Ui.Button("Download and install", () => _ = InstallAsync(), accent: true);
         _cancel = Ui.Button("Cancel", () => _work?.Cancel());
@@ -47,15 +52,17 @@ public sealed class SetupPage : UserControl, IPage
 
         var licenseNote = Ui.Body(
             "NovaDroid does not include the Android engine or Android itself. Your PC downloads them directly from Google, " +
-            "under Google's Android SDK licence. Read it: it grants use of these files for developing applications for " +
-            "compatible implementations of Android, and does not allow passing them on to others.");
+            "under Google's licence terms (some Android versions have their own). Read them: the Android SDK licence grants " +
+            "use of these files for developing applications for compatible implementations of Android, and does not allow " +
+            "passing them on to others.");
 
         Content = Ui.Page("Set up NovaDroid", "One download, kept entirely inside this folder.",
             Ui.Card(Ui.Column(8, Ui.Heading("1. This PC"), _hardware)),
-            Ui.Card(Ui.Column(10, Ui.Heading("2. Choose Android"), _images)),
+            Ui.Card(Ui.Column(10, Ui.Heading("2. Choose Android"), Ui.Field("Android version", _version), _images)),
             Ui.Card(Ui.Column(10, Ui.Heading("3. Licence"), licenseNote, Ui.Wrap(_showLicense), _licenseText, _accept)),
             Ui.Card(Ui.Column(10, Ui.Heading("4. Download"), _destination, Ui.Wrap(_install, _cancel), _progress, _status)));
 
+        BuildVersions();
         BuildImages();
     }
 
@@ -65,6 +72,7 @@ public sealed class SetupPage : UserControl, IPage
         AppServices.RefreshHost();
         AppServices.RefreshImages();
         BuildHardware();
+        BuildVersions();
         BuildImages();
         UpdateButtons();
     }
@@ -90,10 +98,47 @@ public sealed class SetupPage : UserControl, IPage
         [!TextBlock.ForegroundProperty] = this.GetResourceObservable("NovaWarn").ToBinding(),
     };
 
+    private RuntimePackage Chosen => AppServices.Manifest.Images.First(i => i.Id == _imageId);
+
+    private void BuildVersions()
+    {
+        _fillingVersions = true;
+        _version.Items.Clear();
+        foreach (var group in AppServices.Manifest.Images.GroupBy(i => i.Version))
+        {
+            var installed = group.Any(i => i.IsInstalled(AppServices.Layout));
+            var item = new ComboBoxItem { Content = $"Android {group.Key}" + (installed ? "  (installed)" : ""), Tag = group.Key };
+            _version.Items.Add(item);
+            if (group.Key == Chosen.Version) _version.SelectedItem = item;
+        }
+
+        _fillingVersions = false;
+    }
+
+    private void OnVersionChanged()
+    {
+        if (_fillingVersions || _version.SelectedItem is not ComboBoxItem { Tag: string version } || version == Chosen.Version) return;
+        // Keep the same kind of image (AOSP, Google APIs, Google Play) when the version changes.
+        var flavor = _imageId.Split(';')[2];
+        var choices = AppServices.Manifest.Images.Where(i => i.Version == version).ToList();
+        Choose((choices.FirstOrDefault(i => i.Id.Split(';')[2] == flavor) ?? choices[0]).Id);
+        BuildImages();
+    }
+
+    private void Choose(string imageId)
+    {
+        _imageId = imageId;
+        _licenses = [];
+        _licenseText.Text = "";
+        _status.Text = "";
+        _accept.IsChecked = false;
+        UpdateButtons();
+    }
+
     private void BuildImages()
     {
         _images.Children.Clear();
-        foreach (var image in AppServices.Manifest.Images)
+        foreach (var image in AppServices.Manifest.Images.Where(i => i.Version == Chosen.Version))
         {
             var installed = image.IsInstalled(AppServices.Layout);
             var option = new RadioButton
@@ -107,11 +152,7 @@ public sealed class SetupPage : UserControl, IPage
             option.IsCheckedChanged += (_, _) =>
             {
                 if (option.IsChecked != true || _imageId == image.Id) return;
-                _imageId = image.Id;
-                _licenses = [];
-                _licenseText.Text = "";
-                _accept.IsChecked = false;
-                UpdateButtons();
+                Choose(image.Id);
             };
             _images.Children.Add(option);
         }
@@ -130,6 +171,7 @@ public sealed class SetupPage : UserControl, IPage
         _install.Content = nothingToDownload ? "Create an Android instance" : "Download and install";
         _cancel.IsVisible = busy;
         _images.IsEnabled = !busy;
+        _version.IsEnabled = !busy;
 
         var drive = Path.GetPathRoot(AppServices.Layout.Root);
         _destination.Text = nothingToDownload

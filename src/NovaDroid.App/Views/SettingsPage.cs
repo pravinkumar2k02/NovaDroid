@@ -199,14 +199,17 @@ public sealed class SettingsPage(MainWindow owner) : UserControl, IPage
         var presets = new ComboBox { MinWidth = 240, PlaceholderText = "Choose a preset" };
         (string Text, int? Width, int? Height, int? Density)[] sizes =
         [
-            ("Follow the performance profile", null, null, null),
+            ("Follow the performance profile (landscape)", null, null, null),
+            ("Desktop 960 × 540", 960, 540, 120),
+            ("Desktop 1280 × 720", 1280, 720, 160),
+            ("Desktop 1600 × 900", 1600, 900, 200),
+            ("Desktop 1920 × 1080", 1920, 1080, 240),
+            ("Desktop 2560 × 1440", 2560, 1440, 320),
             ("Phone 540 × 960", 540, 960, 240),
             ("Phone 720 × 1280", 720, 1280, 320),
             ("Phone 1080 × 1920", 1080, 1920, 420),
             ("Phone 1080 × 2400", 1080, 2400, 420),
-            ("Tablet 1600 × 2560", 1600, 2560, 320),
-            ("Landscape 1280 × 720", 1280, 720, 240),
-            ("Landscape 1920 × 1080", 1920, 1080, 320),
+            ("Tablet, upright 1600 × 2560", 1600, 2560, 320),
         ];
         foreach (var size in sizes) presets.Items.Add(size.Text);
         presets.SelectionChanged += (_, _) =>

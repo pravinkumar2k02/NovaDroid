@@ -45,6 +45,7 @@ public class ShippedManifestTests
             Assert.Equal("system-images", parts[0]);
             Assert.Equal($"android/system-images/{parts[1]}/{parts[2]}", image.ExtractTo);
             Assert.Equal($"{image.ExtractTo}/{parts[3]}/system.img", image.InstalledMarker);
+            Assert.False(string.IsNullOrEmpty(image.Version), image.Id);
         }
     }
 

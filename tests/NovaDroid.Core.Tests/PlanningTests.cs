@@ -26,14 +26,26 @@ public class PerformancePlannerTests
     {
         var plan = PerformancePlanner.Plan(Fakes.Instance(), Fakes.Host());
         Assert.Equal(PerformanceProfile.Balanced, plan.Profile);
-        Assert.Equal((4, 3072, 720, 1280, 320), (plan.CpuCores, plan.RamMb, plan.Width, plan.Height, plan.Density));
+        Assert.Equal((4, 3072, 1280, 720, 160), (plan.CpuCores, plan.RamMb, plan.Width, plan.Height, plan.Density));
     }
 
     [Fact]
     public void ExplicitProfilesIgnoreTheRecommendation()
     {
         var plan = PerformancePlanner.Plan(Fakes.Instance(i => i.Profile = PerformanceProfile.Low), Fakes.Host(gpus: ["NVIDIA GeForce RTX 4090"]));
-        Assert.Equal((2, 2048, 540, 960), (plan.CpuCores, plan.RamMb, plan.Width, plan.Height));
+        Assert.Equal((2, 2048, 960, 540), (plan.CpuCores, plan.RamMb, plan.Width, plan.Height));
+    }
+
+    [Theory]
+    [InlineData(PerformanceProfile.Low)]
+    [InlineData(PerformanceProfile.Balanced)]
+    [InlineData(PerformanceProfile.High)]
+    public void EveryProfileGivesALandscapeTabletScreen(PerformanceProfile profile)
+    {
+        var plan = PerformancePlanner.Plan(Fakes.Instance(i => i.Profile = profile), Fakes.Host());
+        Assert.True(plan.Width > plan.Height);
+        // Android uses its tablet layout from 600dp on the short side.
+        Assert.True(plan.Height * 160 / plan.Density >= 600);
     }
 
     [Fact]

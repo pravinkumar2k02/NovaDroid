@@ -47,6 +47,8 @@ public sealed record SystemImage(string Id, string ApiDirectory, string Tag, str
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var release = props.GetValueOrDefault("ro.system.build.version.release")
                       ?? props.GetValueOrDefault("ro.build.version.release") ?? api.ToString();
+        // API 32 reports itself as "12", the same as API 31.
+        if (api == 32) release = "12L";
 
         return new SystemImage($"system-images;{apiDir};{tag};{abi}", apiDir, tag, abi, api, abis, release);
     }

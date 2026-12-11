@@ -29,11 +29,13 @@ public static class PerformancePlanner
     public static VirtualHardware Plan(InstanceConfig instance, HostInfo host)
     {
         var profile = instance.Profile == PerformanceProfile.Auto ? Recommend(host) : instance.Profile;
+        // Landscape screens at a density that makes them 720dp tall, so Android uses its tablet
+        // layout (Android switches at 600dp) instead of looking like a phone.
         var (cores, ram, width, height, density) = profile switch
         {
-            PerformanceProfile.Low => (2, 2048, 540, 960, 240),
-            PerformanceProfile.High => (Math.Clamp(host.LogicalProcessors / 2, 4, 8), 6144, 1080, 1920, 420),
-            _ => (Math.Clamp(host.LogicalProcessors / 2, 2, 4), 3072, 720, 1280, 320),
+            PerformanceProfile.Low => (2, 2048, 960, 540, 120),
+            PerformanceProfile.High => (Math.Clamp(host.LogicalProcessors / 2, 4, 8), 6144, 1920, 1080, 240),
+            _ => (Math.Clamp(host.LogicalProcessors / 2, 2, 4), 3072, 1280, 720, 160),
         };
 
         return new VirtualHardware(

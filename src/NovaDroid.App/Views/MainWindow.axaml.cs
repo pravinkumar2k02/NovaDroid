@@ -45,7 +45,11 @@ public partial class MainWindow : Window
     private readonly ComboBox _instances;
     private readonly DevicePage _device;
     private readonly ContentControl _pageHost;
-    private readonly WrapPanel _tools;
+    private readonly StackPanel _tools;
+    private readonly DockPanel _sidebarContent;
+    private readonly Control _brandText;
+    private readonly Control _instancePanel;
+    private readonly List<Control> _navLabels = [];
     private readonly Border _toast;
     private readonly TextBlock _toastText;
     private readonly TextBlock _stateText, _cpuText, _ramText, _fpsText, _netText;
@@ -81,7 +85,10 @@ public partial class MainWindow : Window
         _instances = this.FindControl<ComboBox>("InstanceBox")!;
         _device = this.FindControl<DevicePage>("Device")!;
         _pageHost = this.FindControl<ContentControl>("PageHost")!;
-        _tools = this.FindControl<WrapPanel>("ToolPanel")!;
+        _tools = this.FindControl<StackPanel>("ToolPanel")!;
+        _sidebarContent = this.FindControl<DockPanel>("SidebarContent")!;
+        _brandText = this.FindControl<TextBlock>("BrandText")!;
+        _instancePanel = this.FindControl<StackPanel>("InstancePanel")!;
         _toast = this.FindControl<Border>("ToastPanel")!;
         _toastText = this.FindControl<TextBlock>("ToastText")!;
         _stateText = this.FindControl<TextBlock>("StateText")!;
@@ -134,7 +141,14 @@ public partial class MainWindow : Window
     private void BuildNavigation()
     {
         foreach (var item in NavItems)
-            _nav.Items.Add(new ListBoxItem { Tag = item.Id, Content = Ui.Row(12, Ui.Icon(item.Glyph), new TextBlock { Text = item.Title }) });
+        {
+            var label = new TextBlock { Text = item.Title };
+            _navLabels.Add(label);
+            var entry = new ListBoxItem { Tag = item.Id, Content = Ui.Row(12, Ui.Icon(item.Glyph), label) };
+            ToolTip.SetTip(entry, item.Title);
+            Avalonia.Automation.AutomationProperties.SetName(entry, item.Title);
+            _nav.Items.Add(entry);
+        }
         _nav.SelectedIndex = 0;
         _nav.SelectionChanged += (_, _) =>
         {
@@ -148,6 +162,7 @@ public partial class MainWindow : Window
         _current = id;
         var index = Array.FindIndex(NavItems, n => n.Id == id);
         if (index >= 0) _nav.SelectedIndex = index;
+        UpdateSidebar();
 
         var home = id == PageId.Home;
         _device.IsVisible = home;
@@ -182,6 +197,17 @@ public partial class MainWindow : Window
         (page as IPage)?.Activated();
     }
 
+    /// <summary>While Android is on screen the menu shrinks to icons, leaving the room to Android.</summary>
+    private void UpdateSidebar()
+    {
+        var compact = _current == PageId.Home && AppServices.Current?.State == EmulatorState.Running;
+        _sidebar.Width = compact ? 58 : 214;
+        _sidebarContent.Margin = new Avalonia.Thickness(compact ? 6 : 10, 14);
+        _brandText.IsVisible = !compact;
+        _instancePanel.IsVisible = !compact;
+        foreach (var label in _navLabels) label.IsVisible = !compact;
+    }
+
     public void ShowHome() => Navigate(PageId.Home);
     public void ShowSetup() => Navigate(PageId.Setup);
     public void ShowInstall(IReadOnlyList<string> files)
@@ -207,9 +233,9 @@ public partial class MainWindow : Window
 
         void Divider() => _tools.Children.Add(new Border
         {
-            Width = 1,
-            Height = 22,
-            Margin = new Avalonia.Thickness(6, 6),
+            Width = 22,
+            Height = 1,
+            Margin = new Avalonia.Thickness(6, 5),
             [!Border.BackgroundProperty] = this.GetResourceObservable("NovaStroke").ToBinding(),
         });
 
@@ -404,6 +430,7 @@ public partial class MainWindow : Window
             _online = false;
         }
 
+        UpdateSidebar();
         _device.Refresh();
         (_pageHost.Content as IPage)?.Activated();
     }

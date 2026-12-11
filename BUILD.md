@@ -38,7 +38,7 @@ dotnet build tests\NovaDroid.Core.Tests --artifacts-path $env:NOVADROID_ARTIFACT
 & "$env:NOVADROID_ARTIFACTS\bin\NovaDroid.Core.Tests\debug\NovaDroid.Core.Tests.exe" -noColor
 ```
 
-175 tests, about 2 seconds. They need no Android, no network and no administrator rights. (xunit v3 test projects are executables.)
+178 tests, about 2 seconds. They need no Android, no network and no administrator rights. (xunit v3 test projects are executables.)
 
 ## End-to-end tests (real Android)
 

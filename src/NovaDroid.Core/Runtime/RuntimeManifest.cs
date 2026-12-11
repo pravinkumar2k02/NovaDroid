@@ -6,6 +6,8 @@ namespace NovaDroid.Core.Runtime;
 public sealed class RuntimePackage
 {
     public string Id { get; set; } = "";
+    /// <summary>Android version of a system image, for example "11" or "12L". Empty for tools.</summary>
+    public string Version { get; set; } = "";
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public string Revision { get; set; } = "";

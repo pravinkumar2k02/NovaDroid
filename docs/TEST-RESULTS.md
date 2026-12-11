@@ -1,4 +1,17 @@
-# Test results – NovaDroid 0.1.0
+# Test results – NovaDroid 0.2.0
+
+## 0.2.0 (2026-12-11)
+
+Windows 11, AMD Ryzen 5 7535HS, NVIDIA RTX 3050. The full end-to-end suite was **not** rerun.
+
+| Check | Result |
+|---|---|
+| Unit tests | PASS: 178 of 178 |
+| Android 16 with Google Play: boot to home screen, landscape, in the NovaDroid window | PASS |
+| Android 11 (AOSP), 1920×1080: boot, frames, network, APK install / list / launch, touch, keyboard, rotation, screenshot, shutdown | PASS: 11 of 11 |
+| Other Android versions | NOT TESTED (download links, sizes and zip layout checked for all 27 images; not booted) |
+
+# Results for 0.1.0
 
 Statuses are exactly: **PASS** (run, behaved as described), **FAIL** (run, did not), **NOT TESTED** (not run, no evidence either way) and
 **UNSUPPORTED** (known not to work by design). Nothing here is inferred from "it should work".

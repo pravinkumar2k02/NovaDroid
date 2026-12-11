@@ -1,10 +1,10 @@
 # NovaDroid Portable
 
 A portable Android emulator for Windows. Unzip the folder anywhere (a USB drive works), run `NovaDroid.exe`,
-and get a real Android 16 you can install APKs into, with internet, sound, keyboard, mouse and touch input.
+and get a real Android (any version from 9 to 16) you can install APKs into, with internet, sound, keyboard, mouse and touch input.
 There is no installer, no Windows service and no registry change; every file lives inside the folder.
 
-**Status: 0.1.0, first release, tested on one machine.** See [what is and is not verified](#what-has-been-verified).
+**Status: 0.2.0, pre-release, lightly tested.** See [what is and is not verified](#what-has-been-verified).
 
 ## How it works, in one honest paragraph
 
@@ -29,7 +29,7 @@ Read [docs/LICENSING-AND-GOOGLE.md](docs/LICENSING-AND-GOOGLE.md) before relying
 
 ## Quick start
 
-1. Download `NovaDroid-0.1.0-win-x64-portable.zip` from the Releases page and unzip it somewhere with a short plain path
+1. Download `NovaDroid-0.2.0-win-x64-portable.zip` from the Releases page and unzip it somewhere with a short plain path
    (for example `D:\NovaDroid`). Avoid cloud-synced folders such as OneDrive and paths with non-English characters.
 2. Run `NovaDroid.exe`. The release is **not code-signed**, so Windows SmartScreen may say "Windows protected your PC";
    choose *More info → Run anyway* if you trust where you got it. Check the SHA-256 in the release notes first.
@@ -42,9 +42,10 @@ Read [docs/LICENSING-AND-GOOGLE.md](docs/LICENSING-AND-GOOGLE.md) before relying
    "Nova Test" with a text field you can type into. For real apps, use APKs you trust; an open-source catalogue such as
    F-Droid is a good place to start. ARM-only apps will not install on the default AOSP image.
 
-## Features (0.1.0)
+## Features (0.2.0)
 
-* Real Android 16 (AOSP) with Google APIs / Google Play images optional
+* Real Android 9 to 16, each as open source (AOSP), with Google APIs, or with Google Play
+* Desktop-style landscape screen by default (Android's tablet layout); phone sizes are under Settings → Screen preset
 * Internet through the host connection (virtual Wi-Fi, mobile-data fallback, custom DNS), with a network-check page
 * Mouse as touch with multi-touch, right-click = Back, middle-click = Home, wheel scrolling, full keyboard text entry,
   shared clipboard
@@ -68,9 +69,11 @@ Details, with the result of every check and the platforms that were not covered,
 
 * **Tested for real on one PC** (Windows 11, Intel Core 5 220U, Intel integrated graphics, WHPX on): Android boots, shows
   in the NovaDroid window, reaches the internet, installs and runs an APK, accepts touch/keyboard/clipboard input,
-  plays audio, rotates, shuts down cleanly. 175 unit tests pass.
-* **Not tested at all:** Windows 10, AMD CPUs, discrete GPUs, running without hardware virtualization, software-only
-  graphics, the Google APIs and Google Play images (so Google sign-in and the Play Store), ARM-app translation, the
+  plays audio, rotates, shuts down cleanly. This full run was on 0.1.0.
+* **0.2.0:** 178 unit tests pass. On a Windows 11 PC with an AMD Ryzen 5 and NVIDIA RTX 3050, Android 16 with Google Play
+  booted to its home screen, and Android 11 (AOSP) passed boot, app install, input and rotation checks.
+* **Not tested at all:** Windows 10, running without hardware virtualization, software-only
+  graphics, the Google APIs images, Google sign-in and the Play Store, ARM-app translation, the
   microphone and camera, running two instances at once, and a fresh-PC first-run through the Setup page.
 * **Unsupported:** Windows on ARM64.
 
