@@ -12,7 +12,7 @@ namespace NovaDroid.App.Views;
 
 /// <summary>
 /// First run: check the PC, pick an Android image, read and accept Google's licence, download.
-/// Nothing is fetched until the user asks for it.
+/// Opening the page reads Google's list of versions; nothing is downloaded until the user asks.
 /// </summary>
 public sealed class SetupPage : UserControl, IPage
 {
@@ -20,6 +20,7 @@ public sealed class SetupPage : UserControl, IPage
     private readonly StackPanel _hardware = Ui.Column(4);
     private readonly ComboBox _version = new() { MinWidth = 240 };
     private readonly StackPanel _images = Ui.Column(10);
+    private readonly TextBlock _listStatus = Ui.Muted("");
     private readonly TextBox _licenseText = new()
     {
         IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, Height = 220,
@@ -35,14 +36,14 @@ public sealed class SetupPage : UserControl, IPage
     private IReadOnlyList<LicenseText> _licenses = [];
     private string _imageId;
     private bool _fillingVersions;
+    private bool _userChose;
+    private DateTime _listChecked = DateTime.MinValue;
     private CancellationTokenSource? _work;
 
     public SetupPage(MainWindow owner)
     {
         _owner = owner;
-        // Open on something that is already downloaded, otherwise on the newest version.
-        var images = AppServices.Manifest.Images;
-        _imageId = (images.FirstOrDefault(i => i.IsInstalled(AppServices.Layout)) ?? images[0]).Id;
+        _imageId = DefaultImageId();
         _version.SelectionChanged += (_, _) => OnVersionChanged();
         _showLicense = Ui.Button("Show licence", () => _ = ShowLicenseAsync());
         _install = Ui.Button("Download and install", () => _ = InstallAsync(), accent: true);
@@ -58,7 +59,7 @@ public sealed class SetupPage : UserControl, IPage
 
         Content = Ui.Page("Set up NovaDroid", "One download, kept entirely inside this folder.",
             Ui.Card(Ui.Column(8, Ui.Heading("1. This PC"), _hardware)),
-            Ui.Card(Ui.Column(10, Ui.Heading("2. Choose Android"), Ui.Field("Android version", _version), _images)),
+            Ui.Card(Ui.Column(10, Ui.Heading("2. Choose Android"), Ui.Field("Android version", _version), _images, _listStatus)),
             Ui.Card(Ui.Column(10, Ui.Heading("3. Licence"), licenseNote, Ui.Wrap(_showLicense), _licenseText, _accept)),
             Ui.Card(Ui.Column(10, Ui.Heading("4. Download"), _destination, Ui.Wrap(_install, _cancel), _progress, _status)));
 
@@ -75,6 +76,39 @@ public sealed class SetupPage : UserControl, IPage
         BuildVersions();
         BuildImages();
         UpdateButtons();
+        _ = CheckForNewVersionsAsync();
+    }
+
+    /// <summary>Something already downloaded, otherwise the newest version that comes as plain Android.</summary>
+    private static string DefaultImageId()
+    {
+        var images = AppServices.Manifest.Images;
+        return (images.FirstOrDefault(i => i.IsInstalled(AppServices.Layout))
+                ?? images.FirstOrDefault(i => i.Id.Contains(";default;"))
+                ?? images[0]).Id;
+    }
+
+    private async Task CheckForNewVersionsAsync()
+    {
+        if (DateTime.UtcNow - _listChecked < TimeSpan.FromHours(1)) return;
+        _listChecked = DateTime.UtcNow;
+        _listStatus.Text = "Checking Google for new Android versions…";
+        try
+        {
+            await AppServices.UpdateImageListAsync();
+            _listStatus.Text = "This is Google's current list. New versions appear here when Google releases them.";
+            if (_work is not null) return;
+            if (!_userChose) _imageId = DefaultImageId();
+            BuildVersions();
+            BuildImages();
+            UpdateButtons();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("setup", "The list of Android versions could not be refreshed", ex);
+            _listStatus.Text = "Google's list could not be reached, so the newest versions may be missing.";
+            _listChecked = DateTime.MinValue;
+        }
     }
 
     private void BuildHardware()
@@ -127,6 +161,7 @@ public sealed class SetupPage : UserControl, IPage
 
     private void Choose(string imageId)
     {
+        _userChose = true;
         _imageId = imageId;
         _licenses = [];
         _licenseText.Text = "";

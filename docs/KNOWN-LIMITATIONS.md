@@ -1,4 +1,4 @@
-# Known limitations (0.2.0)
+# Known limitations (0.3.0)
 
 Things that do not work, are unproven, or behave differently from what you might expect. "Not tested" means exactly that:
 the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md](TEST-RESULTS.md) for the evidence.
@@ -19,8 +19,8 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
 
 ## Android images and Google services
 
-* Android 9 to 16 are offered, but few have been run. **Android 16 AOSP** passed the full test suite in 0.1.0, **Android 11 AOSP**
-  passed boot, app install, input and rotation checks, and **Android 16 with Google Play** has been booted to its home
+* Android 9 and newer are offered, but few have been run. **Android 16 AOSP** passed the full test suite in 0.1.0, **Android 11
+  and Android 17 AOSP** passed boot, app install, input and rotation checks, and **Android 16 with Google Play** has been booted to its home
   screen. The other images have not been booted, and **Google sign-in, the Play Store and Google Play services are NOT TESTED**.
 * ARM-to-x86 app translation (offered by the Google images) is **not tested**. On the AOSP image, apps that contain only
   ARM code are refused with an explanation.
@@ -66,5 +66,6 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
 
 * No built-in Android launcher/home replacement, no app store of its own, no Windows shortcuts into individual Android apps.
 * No gamepad mapping, macros, screen recording or sharing the screen to other devices.
-* No automatic update of NovaDroid or the pinned Google packages; updating means a new release with a new manifest.
+* No automatic update of NovaDroid or its engine. New Android versions are picked up from Google's list, but one that
+  needs a newer engine than this release installs stays hidden until NovaDroid is updated.
 * No localisation (English only).

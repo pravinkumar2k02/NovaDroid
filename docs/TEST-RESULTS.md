@@ -1,4 +1,16 @@
-# Test results – NovaDroid 0.2.0
+# Test results – NovaDroid 0.3.0
+
+## 0.3.0 (2026-12-11)
+
+Same PC as 0.2.0. The full end-to-end suite was **not** rerun.
+
+| Check | Result |
+|---|---|
+| Unit tests | PASS: 186 of 186 |
+| Setup page reads Google's live list and offers Android 17 | PASS |
+| Android 17 (AOSP) downloaded from that list, checksum verified | PASS |
+| Android 17 (AOSP), 1920×1080: boot, frames, network, APK install / list / launch, touch, keyboard, rotation, screenshot, shutdown | PASS: 11 of 11 |
+| Android 16.1, 17.1, 17.2, and Android 17 with Google APIs / Google Play | NOT TESTED |
 
 ## 0.2.0 (2026-12-11)
 

@@ -35,8 +35,18 @@ public static class AppServices
         Instances = new InstanceManager(layout, Store);
         Adb = new AdbServer(layout);
         Manifest = RuntimeManifest.Load(layout);
+        Manifest.Add(ImageCatalog.LoadCached(layout));
         Host = HostInfo.Detect(layout.Root);
         RefreshImages();
+    }
+
+    /// <summary>Asks Google which Android versions exist, adds new ones and remembers them for offline use.</summary>
+    public static async Task UpdateImageListAsync()
+    {
+        var installer = new RuntimeInstaller(Layout, Manifest);
+        var published = await Task.Run(() => installer.FetchImagesAsync(CancellationToken.None));
+        ImageCatalog.Save(Layout, published);
+        Manifest.Add(published);
     }
 
     public static void RefreshHost() => Host = HostInfo.Detect(Layout.Root);

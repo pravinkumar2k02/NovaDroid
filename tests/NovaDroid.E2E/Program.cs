@@ -38,6 +38,15 @@ switch (args[1])
         var imageId = args.Length > 2 ? args[2] : DefaultImage;
         var manifest = RuntimeManifest.Load(layout);
         var installer = new RuntimeInstaller(layout, manifest);
+        if (manifest.Images.All(i => i.Id != imageId))
+        {
+            var published = await installer.FetchImagesAsync(CancellationToken.None);
+            ImageCatalog.Save(layout, published);
+            manifest.Add(published);
+            Console.WriteLine($"Google lists {published.Count} images");
+        }
+
+        if (manifest.Images.All(i => i.Id != imageId)) { Console.WriteLine($"unknown image {imageId}"); return 2; }
         var missing = manifest.Missing(layout, imageId);
         Console.WriteLine($"missing packages: {string.Join(", ", missing.Select(p => p.Id))}");
         if (missing.Count == 0) return 0;

@@ -1,6 +1,6 @@
 # NovaDroid architecture
 
-This document describes how NovaDroid 0.2.0 is put together and why. It describes what the code
+This document describes how NovaDroid 0.3.0 is put together and why. It describes what the code
 does today; anything not implemented is listed in [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md).
 
 ## 1. The one decision everything follows from
@@ -83,8 +83,10 @@ slow and **not tested** (see the test matrix).
 
 ### 2.3 First-run acquisition (`RuntimeInstaller`)
 
-`assets/runtime-manifest.json` pins the exact packages (revision, URL, size, SHA-1, licence id). On first run
-`SetupPage`:
+`assets/runtime-manifest.json` pins the engine, adb and the images known when the release was made (revision, URL,
+size, SHA-1, licence id). `ImageCatalog` adds images Google has published since: the setup page reads Google's three
+system-image indexes, keeps finished releases (no betas or canaries, judged by name) that the pinned engine can run,
+and caches the list in `config/android-versions.json`. On first run `SetupPage`:
 
 1. shows the hardware summary and lets the user pick an image (AOSP is the default; Google APIs and Google Play
    images are opt-in);
@@ -178,6 +180,6 @@ user name, machine name and profile path, and bearer tokens never reach the logs
 
 | Project | What it covers |
 |---|---|
-| `tests/NovaDroid.Core.Tests` | 178 fast unit tests: planner, input mapping, scroll gesture, key maps, binary-XML parsing (including fuzzing), APK inspection, adb quoting and output parsing, engine arguments, AVD privacy defaults, instance backup/restore, installer (fake HTTP: checksum, resume, zip-slip, licence gate), logging/redaction |
+| `tests/NovaDroid.Core.Tests` | 186 fast unit tests: planner, input mapping, scroll gesture, key maps, binary-XML parsing (including fuzzing), APK inspection, adb quoting and output parsing, engine arguments, AVD privacy defaults, instance backup/restore, installer (fake HTTP: checksum, resume, zip-slip, licence gate), logging/redaction |
 | `tests/NovaDroid.E2E` | End-to-end against the real engine: boot, frames, network, APK install/list/launch/uninstall, touch, multitouch, wheel, keyboard, navigation, clipboard, app internet, audio, rotation, screenshot, files, storage, persistence, crash recovery, resolution change, moving the folder, backup/restore, shutdown |
 | GUI checks | Done by driving the real window with UI Automation and posted window messages; see [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) |

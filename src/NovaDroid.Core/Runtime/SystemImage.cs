@@ -15,6 +15,8 @@ public sealed record SystemImage(string Id, string ApiDirectory, string Tag, str
         "default" => "Open source (AOSP)",
         "google_apis" => "Google APIs",
         "google_apis_playstore" => "Google Play",
+        "google_apis_ps16k" => "Google APIs",
+        "google_apis_playstore_ps16k" => "Google Play",
         _ => Tag,
     };
 
@@ -49,6 +51,9 @@ public sealed record SystemImage(string Id, string ApiDirectory, string Tag, str
                       ?? props.GetValueOrDefault("ro.build.version.release") ?? api.ToString();
         // API 32 reports itself as "12", the same as API 31.
         if (api == 32) release = "12L";
+        // Point releases such as android-37.1 report the same number as the release before them.
+        var dot = apiDir.IndexOf('.');
+        if (dot > 0 && apiDir[(dot + 1)..] is var minor && minor != "0" && !release.Contains('.')) release += "." + minor;
 
         return new SystemImage($"system-images;{apiDir};{tag};{abi}", apiDir, tag, abi, api, abis, release);
     }

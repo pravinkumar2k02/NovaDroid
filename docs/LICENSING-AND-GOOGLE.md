@@ -15,7 +15,8 @@ It does **not** contain the Android Emulator, adb, or any Android system image.
 
 ## What is downloaded, from where, and under what licence
 
-On first run NovaDroid downloads these directly from Google's repository (`dl.google.com/android/repository`) to the
+Opening the setup page reads Google's lists of system images from `dl.google.com/android/repository`, so newer Android
+versions than those below can be offered. On first run NovaDroid downloads these directly from the same place to the
 user's own PC:
 
 | Component | Package pinned in the manifest | Licence |

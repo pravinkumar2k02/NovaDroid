@@ -47,12 +47,7 @@ public sealed class RuntimeInstaller(PortableLayout layout, RuntimeManifest mani
             string xml;
             try
             {
-                xml = await WithRetriesAsync($"licence index {group.Key}", async () =>
-                {
-                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    timeout.CancelAfter(TimeSpan.FromSeconds(45));
-                    return await _http.GetStringAsync(Resolve(group.Key), timeout.Token).ConfigureAwait(false);
-                }, ct).ConfigureAwait(false);
+                xml = await GetIndexAsync(group.Key, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (IsTransient(ex, ct))
             {
@@ -67,6 +62,36 @@ public sealed class RuntimeInstaller(PortableLayout layout, RuntimeManifest mani
 
         return result.Values.ToList();
     }
+
+    /// <summary>Asks Google which released Android images exist that this engine can run.</summary>
+    public async Task<IReadOnlyList<RuntimePackage>> FetchImagesAsync(CancellationToken ct)
+    {
+        var result = new List<RuntimePackage>();
+        foreach (var folder in ImageCatalog.IndexFolders)
+        {
+            try
+            {
+                var xml = await GetIndexAsync(folder + "sys-img2-3.xml", ct).ConfigureAwait(false);
+                result.AddRange(ImageCatalog.Parse(xml, folder, manifest.EngineVersion));
+            }
+            catch (Exception ex) when (IsTransient(ex, ct) || ex is System.Xml.XmlException)
+            {
+                throw new NovaDroidException(
+                    "Google's list of Android versions could not be read.",
+                    "Check the internet connection and try again.", ex);
+            }
+        }
+
+        return result;
+    }
+
+    private Task<string> GetIndexAsync(string relative, CancellationToken ct) =>
+        WithRetriesAsync($"index {relative}", async () =>
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(45));
+            return await _http.GetStringAsync(Resolve(relative), timeout.Token).ConfigureAwait(false);
+        }, ct);
 
     internal static LicenseText ParseLicense(string repositoryXml, string licenseId)
     {

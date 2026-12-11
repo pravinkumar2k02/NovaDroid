@@ -28,6 +28,13 @@ public sealed class RuntimeManifest
     public List<RuntimePackage> Components { get; set; } = [];
     public List<RuntimePackage> Images { get; set; } = [];
 
+    /// <summary>Adds images Google has published since this release of NovaDroid.</summary>
+    public void Add(IEnumerable<RuntimePackage> published) => Images = ImageCatalog.Merge(Images, published);
+
+    /// <summary>Version of the emulator engine this release installs.</summary>
+    public Version EngineVersion =>
+        Version.TryParse(Components.FirstOrDefault(c => c.Id == "emulator")?.Revision, out var version) ? version : new Version(0, 0);
+
     public static RuntimeManifest Load(PortableLayout layout)
     {
         var manifest = ConfigStore.Load<RuntimeManifest>(layout.RuntimeManifest);
