@@ -1,45 +1,65 @@
 #Requires -Version 5.1
 <#
  Builds the portable release:  <Out>\NovaDroid-<version>-win-x64-portable.zip  (+ .sha256)
- The zip holds a NovaDroidPortable folder: NovaDroid.exe (self-contained, single file), its native libraries,
+ The zip holds a NovaDroidPortable folder: NovaDroid.exe (one file, nothing to install beside it),
  assets\, empty runtime\ android\ config\ data\ logs\ folders, the licence files and the docs.
  It contains NO Google files: the engine, adb and Android images are downloaded by the user on first run.
 
- Run from the repository root after  . .\scripts\dev-env.ps1   (or with dotnet on the PATH).
+ Needs Rust (rustup, MSVC toolchain) and the Visual Studio C++ build tools.
 #>
 param(
-    [string]$Out = $(if ($env:NOVADROID_ARTIFACTS) { Join-Path (Split-Path -Parent $env:NOVADROID_ARTIFACTS) 'dist' } else { Join-Path (Split-Path -Parent $PSScriptRoot) 'dist' }),
-    [string]$Configuration = 'Release'
+    [string]$Out = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist')
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$artifacts = if ($env:NOVADROID_ARTIFACTS) { $env:NOVADROID_ARTIFACTS } else { Join-Path $repo 'artifacts' }
 
-$props = [xml](Get-Content (Join-Path $repo 'Directory.Build.props') -Raw)
-$version = $props.Project.PropertyGroup.Version
-if (-not $version) { throw 'No <Version> in Directory.Build.props.' }
+$manifest = Get-Content (Join-Path $repo 'Cargo.toml') -Raw
+if ($manifest -notmatch '(?ms)^\[workspace\.package\][^\[]*?^version\s*=\s*"([^"]+)"') {
+    throw 'No version under [workspace.package] in Cargo.toml.'
+}
+$version = $Matches[1]
 
-$publish = Join-Path $artifacts 'publish-win-x64'
 $stage = Join-Path $Out 'NovaDroidPortable'
 $zip = Join-Path $Out "NovaDroid-$version-win-x64-portable.zip"
 
-foreach ($path in @($publish, $stage)) { if (Test-Path $path) { Remove-Item $path -Recurse -Force } }
+# Someone may have run NovaDroid from the staging folder; what it downloaded and created is theirs.
+foreach ($used in 'runtime\emulator', 'config\instances.json', 'data\avd') {
+    if (Test-Path (Join-Path $stage $used)) {
+        throw "$stage has been used to run NovaDroid ($used exists). Move it elsewhere or pass another -Out."
+    }
+}
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force $Out, $stage | Out-Null
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
-Write-Host "Publishing NovaDroid $version (win-x64, self-contained, single file)..."
-$log = Join-Path $artifacts 'publish.log'
-& dotnet publish (Join-Path $repo 'src\NovaDroid.App\NovaDroid.App.csproj') -c $Configuration -r win-x64 --self-contained `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=embedded `
-    --artifacts-path $artifacts -o $publish -nologo "-flp:logfile=$log;verbosity=minimal" -v q
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (see $log)" }
+Write-Host "Building NovaDroid $version (release, win-x64)..."
+$target = Join-Path $repo 'target\package'
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+$rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
+# A static C runtime, so a fresh Windows needs nothing installed; and no paths of this PC inside the program.
+$flags = @(
+    '-C', 'target-feature=+crt-static',
+    "--remap-path-prefix=$repo=/novadroid",
+    "--remap-path-prefix=$cargoHome=/cargo",
+    "--remap-path-prefix=$rustupHome=/rustup"
+)
+$previous = $env:CARGO_ENCODED_RUSTFLAGS
+$env:CARGO_ENCODED_RUSTFLAGS = $flags -join [string][char]0x1f
+try {
+    # cargo reports progress on stderr, which Windows PowerShell turns into errors when output is redirected.
+    $ErrorActionPreference = 'Continue'
+    & cargo build --release --locked -p nova-app --manifest-path (Join-Path $repo 'Cargo.toml') --target-dir $target
+    if ($LASTEXITCODE -ne 0) { throw 'cargo build failed' }
+}
+finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $previous
+    $ErrorActionPreference = 'Stop'
+}
 
-# Application files (leave out loose symbol files).
-Get-ChildItem $publish -Recurse -File | Where-Object Extension -ne '.pdb' | ForEach-Object {
-    $relative = $_.FullName.Substring($publish.Length).TrimStart('\')
-    $target = Join-Path $stage $relative
-    New-Item -ItemType Directory -Force (Split-Path -Parent $target) | Out-Null
-    Copy-Item $_.FullName $target
+New-Item -ItemType Directory -Force (Join-Path $stage 'assets') | Out-Null
+Copy-Item (Join-Path $target 'release\NovaDroid.exe') $stage
+foreach ($asset in 'runtime-manifest.json', 'nova-helper.jar') {
+    Copy-Item (Join-Path $repo "assets\$asset") (Join-Path $stage 'assets')
 }
 
 # The folders the portable layout expects, so the structure is visible before first run.
@@ -73,6 +93,10 @@ foreach ($file in Get-ChildItem $stage -Recurse -File) {
         if ($text.IndexOf($pattern.Text, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
             $problems += "'$($pattern.Needle)' found in $($file.FullName.Substring($stage.Length))"
         }
+    }
+    # A fresh Windows does not have the Visual C++ runtime.
+    if ($file.Extension -eq '.exe' -and $text.IndexOf('VCRUNTIME140', [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        $problems += "$($file.Name) needs the Visual C++ runtime"
     }
 }
 if ($problems.Count) { $problems | ForEach-Object { Write-Warning $_ }; throw 'The package failed its checks; not zipped.' }

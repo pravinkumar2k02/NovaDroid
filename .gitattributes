@@ -1,6 +1,4 @@
 * text=auto
-*.cs text eol=crlf
-*.axaml text eol=crlf
 *.ps1 text eol=crlf
 *.jar binary
 *.ico binary

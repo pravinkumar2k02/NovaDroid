@@ -4,7 +4,8 @@ A portable Android emulator for Windows. Unzip the folder anywhere (a USB drive 
 and get a real Android (version 9 up to the newest release) you can install APKs into, with internet, sound, keyboard, mouse and touch input.
 There is no installer, no Windows service and no registry change; every file lives inside the folder.
 
-**Status: 0.3.0, pre-release, lightly tested.** See [what is and is not verified](#what-has-been-verified).
+**Status: 0.4.0, pre-release, lightly tested.** 0.4.0 is a rewrite in Rust with a new look; it reads the settings, instances and data of 0.3.0.
+See [what is and is not verified](#what-has-been-verified).
 
 ## How it works, in one honest paragraph
 
@@ -29,24 +30,28 @@ Read [docs/LICENSING-AND-GOOGLE.md](docs/LICENSING-AND-GOOGLE.md) before relying
 
 ## Quick start
 
-1. Download `NovaDroid-0.3.0-win-x64-portable.zip` from the Releases page and unzip it somewhere with a short plain path
+1. Download `NovaDroid-0.4.0-win-x64-portable.zip` from the Releases page and unzip it somewhere with a short plain path
    (for example `D:\NovaDroid`). Avoid cloud-synced folders such as OneDrive and paths with non-English characters.
 2. Run `NovaDroid.exe`. The release is **not code-signed**, so Windows SmartScreen may say "Windows protected your PC";
    choose *More info → Run anyway* if you trust where you got it. Check the SHA-256 in the release notes first.
 3. The first-run page shows your hardware, recommends a profile, and offers the Android images. Pick one, read and accept
    Google's licence, and let it download. The progress bar shows real bytes; you can cancel and resume.
-4. Press **Start Android**. A boot took 34–48 seconds on the test PC on mains power; on battery the first boot took about
+4. Press **Start Android**. A boot took about 30–50 seconds on the test PCs on mains power; on battery the first boot took about
    7 minutes because Windows throttles the processor. The window shows the real boot stage and elapsed time.
-5. Drag an `.apk` onto the window, or use **Install APK**. No APK to hand? The release page also has `NovaTest.apk`, a tiny
-   test app made for this project (source in `tests/testapp`): install it, open it from **Installed apps**, and you will see
+5. Drag an `.apk` onto the window, or use **Install APK** on the right-hand toolbar. No APK to hand? The release page also has `NovaTest.apk`, a tiny
+   test app made for this project (source in `tests/testapp`): install it, open it from **Installed apps** (also on the toolbar), and you will see
    "Nova Test" with a text field you can type into. For real apps, use APKs you trust; an open-source catalogue such as
    F-Droid is a good place to start. ARM-only apps will not install on the default AOSP image.
 
-## Features (0.3.0)
+## Features (0.4.0)
 
+* One window laid out like a phone emulator: Android in the middle, a toolbar down the right (volume, full screen, keyboard
+  mapping, APK install, screenshot, files, instances, rotate, power; back, home, recents) and the other pages behind the
+  **≡** menu
+* A **Settings** window with CPU cores, memory, frame rate, VSync, FPS display, resolution, graphics and device options
 * Real Android 9 up to the newest release, as open source (AOSP), with Google APIs, or with Google Play. The setup page
   reads Google's list, so a new version appears when Google releases it (betas are left out)
-* Desktop-style landscape screen by default (Android's tablet layout); phone sizes are under Settings → Screen preset
+* Desktop-style landscape screen by default (Android's tablet layout); phone sizes are under Settings → Display
 * Internet through the host connection (virtual Wi-Fi, mobile-data fallback, custom DNS), with a network-check page
 * Mouse as touch with multi-touch, right-click = Back, middle-click = Home, wheel scrolling, full keyboard text entry,
   shared clipboard
@@ -74,6 +79,8 @@ Details, with the result of every check and the platforms that were not covered,
 * **0.2.0:** 178 unit tests pass. On a Windows 11 PC with an AMD Ryzen 5 and NVIDIA RTX 3050, Android 16 with Google Play
   booted to its home screen, and Android 11 (AOSP) passed boot, app install, input and rotation checks.
 * **0.3.0:** 186 unit tests pass, and Android 17 (AOSP) passed the same boot, app install, input and rotation checks.
+* **0.4.0:** 134 unit tests pass, and the end-to-end suite was run with Android 16 (AOSP) on the NVIDIA PC; see the test results.
+  Downloading Google's files was not run for real with this version.
 * **Not tested at all:** Windows 10, running without hardware virtualization, software-only
   graphics, the Google APIs images, Google sign-in and the Play Store, ARM-app translation, the
   microphone and camera, running two instances at once, and a fresh-PC first-run through the Setup page.
@@ -97,13 +104,14 @@ image, or that block emulators will not work or will refuse to start.
 ## Repository layout
 
 ```
-src/NovaDroid.Core   engine control, runtime installer, instances, ADB, input mapping, diagnostics (no UI)
-src/NovaDroid.App    Avalonia desktop app (NovaDroid.exe)
+crates/core          engine control, runtime installer, instances, ADB, input mapping, diagnostics (no UI) and unit tests
+crates/app           desktop app, egui (NovaDroid.exe)
+crates/e2e           end-to-end checks against a real Android
 src/guest            small Android-side helper (Java, built to assets/nova-helper.jar)
 assets/              runtime manifest, helper jar, icon
 runtime/ android/    placeholders; filled by the first-run download
-scripts/             dev environment, guest build, packaging
-tests/               unit tests, end-to-end tests, test APK source
+scripts/             guest build, icon, packaging
+tests/testapp        test APK source
 docs/                test results, limitations, troubleshooting, licensing
 ```
 

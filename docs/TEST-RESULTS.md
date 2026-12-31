@@ -1,4 +1,40 @@
-# Test results – NovaDroid 0.3.0
+# Test results – NovaDroid 0.4.0
+
+## 0.4.0 (2026-12-31): the Rust rewrite
+
+Windows 11 (build 26300), AMD Ryzen 5 7535HS, NVIDIA RTX 3050, mains power, 60 Hz monitor. Android 16 (AOSP), 1920×1080.
+
+| Check | Result |
+|---|---|
+| Unit tests | PASS: 134 of 134 |
+| End-to-end suite, full run | 25 of 26 PASS; `backup-restore` FAIL (see below) |
+| `backup-restore` and the checks around it, rerun after the fix to the test | PASS: 6 of 6 (boot, APK install, persistence, backup and restore, uninstall, shutdown) |
+| Screen stream while swiping | 55 frames/s, 217 different pictures in 10 s |
+| Backup and restore of about 0.8 GB | 23 s and 28 s (the C# version on the same PC: 20 s and 30 s) |
+| Chosen frame rate reaches Android | PASS: 30 and 45 frames a second reported by Android |
+
+The failure in the full run: the test tool asked Android to open the test app just after Android reported that it had booted, and
+Android answered that the app did not exist, although it uninstalled normally two seconds later. The likely cause is that Android
+says "booted" a moment before apps can be started. The test tool now tries again for up to 30 seconds. NovaDroid itself decides
+that Android is ready the same way as 0.3.0 did.
+
+The C# version, run through its own suite on the same PC the same day, passed 24 of 26: `move-folder` failed (the folder could not
+be renamed) and `shutdown` found adb still running. The Rust version passes both.
+
+**The window**, driven with UI Automation and posted window messages on a real Android:
+
+| Check | Result |
+|---|---|
+| Start Android, picture shown, touch drag opens the app list, FPS shown | PASS |
+| Settings: 4 cores, 4 GB, 45 frames saved and applied by restarting Android (Android reported the same) | PASS |
+| Settings: every tab opened; portrait resolution; discarding changes; light theme saved and applied | PASS |
+| Menu, Installed apps with its Back button, F11 full screen, smallest size 900×600, maximise | PASS |
+| Closing the window leaves no engine or adb process | PASS |
+| Install APK, Keyboard mapping, Screenshots, File sharing, Diagnostics pages | Opened and looked at before the final layout change; their buttons were not tried |
+| Dragging the window, resizing by its edges with a real mouse | NOT TESTED |
+| Setup page on an empty folder: PC details, Google's list of Android versions, licence text (packaged program) | PASS |
+| Downloading Google's files with the Rust code; key-mapping editor; file pickers | NOT TESTED |
+| Frame rates above 60; effect of turning VSync off | NOT TESTED |
 
 ## 0.3.0 (2026-12-11)
 

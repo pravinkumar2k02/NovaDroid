@@ -1,4 +1,4 @@
-# Known limitations (0.3.0)
+# Known limitations (0.4.0)
 
 Things that do not work, are unproven, or behave differently from what you might expect. "Not tested" means exactly that:
 the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md](TEST-RESULTS.md) for the evidence.
@@ -13,8 +13,8 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
   expected to be very slow. WHPX (the Windows Hypervisor Platform feature) must be enabled; NovaDroid cannot enable it for you
   without administrator rights and does not try.
 * **Software-only graphics (SwiftShader) has never been booted by NovaDroid.** The automatic fallback to it is unit-tested only.
-* The graphics rendering path copies each frame through the gRPC stream into a bitmap. It reached 42–54 frames per second at
-  720×1280 on the test PC; that is enough for apps and light games, not a substitute for a native-window emulator for
+* The graphics rendering path copies each frame out of a memory-mapped file into the window. It drew 55 frames per second at
+  1920×1080 while swiping on the NVIDIA test PC (42–54 at 720×1280 on the Intel one, measured with 0.1.0); that is enough for apps and light games, not a substitute for a native-window emulator for
   demanding 3D games. Higher resolutions will be slower.
 
 ## Android images and Google services
@@ -41,9 +41,19 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
 * **Light theme**: looked at on all pages; no automated check.
 * **Closing the window while Android runs** was checked once (the window closed and every process was gone after 6.4 s); the
   "Shutting down Android safely…" overlay was not seen during that check.
-* **The Setup page's first-run download in the GUI** was not clicked through on a clean PC. The same installer code was exercised by
-  the end-to-end `setup` command on a PC where the Android SDK licence had already been accepted, plus unit tests with a fake
-  server (checksum failure, resume, no licence → no download, zip-slip). The licence screen and the accept checkbox have been seen but not used to install.
+* **Downloading Google's files has not been run for real with the 0.4.0 (Rust) code**, neither from the Setup page nor with the
+  end-to-end `setup` command; the tests used files copied from an Android SDK. It is covered by unit tests with a fake server
+  (checksum failure, resume, no licence → no download, zip-slip). The Setup page reading Google's list and showing the licence
+  was checked.
+
+## New in 0.4.0 and only partly checked
+
+* **The window has its own title bar and resize edges.** Maximising, full screen and the smallest size were checked; dragging the
+  window and resizing it from the edges with a real mouse were **not** tried.
+* **Frame rates above 60** need a monitor that refreshes faster than 60 Hz. The test PC's monitor is 60 Hz, so they are **not tested**.
+* **Turning VSync off** takes effect the next time NovaDroid opens; its effect has not been measured.
+* **The earlier 0.x checks of screens and dialogs** were made on the C# window. The Rust window was checked less thoroughly; the
+  key-mapping editor and the backup file pickers were not clicked through.
 
 ## Behaviour you may notice
 

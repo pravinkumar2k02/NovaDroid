@@ -1,6 +1,6 @@
 # NovaDroid architecture
 
-This document describes how NovaDroid 0.3.0 is put together and why. It describes what the code
+This document describes how NovaDroid 0.4.0 is put together and why. It describes what the code
 does today; anything not implemented is listed in [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md).
 
 ## 1. The one decision everything follows from
@@ -14,7 +14,7 @@ product around it:
 |---|---|---|
 | Virtual machine, virtual CPU/GPU/audio/network, WHPX acceleration | Google's Android Emulator (QEMU fork) | Downloaded on first run, never redistributed by NovaDroid |
 | Android operating system | Official AOSP system images from Google | Downloaded on first run |
-| Window, display, input, lifecycle, instances, app management, file sharing, performance planning, key mapping, diagnostics, packaging | **NovaDroid (this repository)** | C# / .NET 10, Avalonia UI |
+| Window, display, input, lifecycle, instances, app management, file sharing, performance planning, key mapping, diagnostics, packaging | **NovaDroid (this repository)** | Rust; the window is drawn with egui (wgpu) |
 
 The emulator is started **headless** (`-no-window`). NovaDroid draws the Android screen itself, turns
 mouse/keyboard/clipboard events into Android input, and controls the engine through its documented gRPC
@@ -28,21 +28,22 @@ SDK licence, so they are fetched from Google on the user's PC after the licence 
 ## 2. Components
 
 ```
-NovaDroid.exe  (Avalonia desktop app, src/NovaDroid.App)
-   Views / Controls            UI only: pages, AndroidScreen (frame drawing), toasts, prompts
+NovaDroid.exe  (desktop app, crates/app)
+   app, pages, widgets         UI only: title bar, toolbar, pages, Settings window, toasts, prompts
+   screen                      frame drawing
         │
-NovaDroid.Core (class library, src/NovaDroid.Core, no UI code)
-   Paths/        PortableLayout      every path derives from the folder that holds NovaDroid.exe
-   Config/       ConfigStore         settings.json, instances.json, key maps (JSON, atomic writes)
-   Hardware/     HostInfo, PerformancePlanner   detect CPU/RAM/GPU/virtualization, choose a profile
-   Runtime/      RuntimeManifest, RuntimeInstaller, SystemImage   first-run acquisition of Google's files
-   Emulation/    PortableEnvironment, AvdWriter, EngineArguments, EmulatorSession, InstanceManager,
+nova-core (library, crates/core, no UI code)
+   paths         PortableLayout      every path derives from the folder that holds NovaDroid.exe
+   config        ConfigStore         settings.json, instances.json, key maps (JSON, atomic writes)
+   hardware      HostInfo, PerformancePlanner   detect CPU/RAM/GPU/virtualization, choose a profile
+   runtime       RuntimeManifest, RuntimeInstaller, SystemImage   first-run acquisition of Google's files
+   emulation     PortableEnvironment, AvdWriter, EngineArguments, EmulatorSession, InstanceManager,
                  AdbServer, ProcessJob   build the VM definition, start/stop/watch the engine
-   Control/      EmulatorControl, FrameStream   gRPC client: input, screenshots, frames, state
-   Guest/        AdbClient, AppManager, ApkInspector, BinaryXml, FileSharing   work inside Android
-   Input/        KeyMap, ScreenMapper, ScrollGesture   host input → Android touch
-   Diagnostics/  NetworkDiagnostics, SystemReport   checks and the redacted support bundle
-   Logging/      Log (file log + token scrubbing)
+   control       EmulatorControl, FrameStream   gRPC client: input, screenshots, frames, state
+   guest         AdbClient, AppManager, ApkInspector, BinaryXml, FileSharing   work inside Android
+   input         KeyMap, ScreenMapper, ScrollGesture   host input → Android touch
+   diagnostics   NetworkDiagnostics, SystemReport   checks and the redacted support bundle
+   log           file log + token scrubbing
         │
 Google's Android Emulator (emulator.exe, QEMU, -no-window)   ← downloaded, not shipped
         │ gRPC (localhost, token protected)      │ adb (private adb server)
@@ -56,7 +57,7 @@ Google's Android Emulator (emulator.exe, QEMU, -no-window)   ← downloaded, not
 
 ```
 NovaDroidPortable/
-  NovaDroid.exe + native libraries     the application (self-contained, no .NET install needed)
+  NovaDroid.exe                        the application (one native program, nothing else to install)
   assets/       runtime-manifest.json, nova-helper.jar
   runtime/      emulator/, platform-tools/       (downloaded on first run)
   android/      system-images/                   (downloaded on first run; acts as ANDROID_SDK_ROOT)
@@ -76,7 +77,8 @@ settings.
 
 `HostInfo` reads CPU model and thread count, RAM, GPU adapter, virtualization state (WHPX) and battery state.
 `PerformancePlanner` turns that into one of three profiles (Low / Balanced / High) that choose cores, memory and
-the graphics mode; every value can be overridden by hand on the Performance page. Hardware graphics is requested
+the graphics mode; cores, memory, resolution, density, frame rate and graphics can be set by hand in the Settings window
+(the frame rate becomes the engine's `-vsync-rate`, 20–120). Hardware graphics is requested
 explicitly (`-gpu host`) because the engine silently picks software rendering when it has no window. If hardware
 virtualization is not present the Diagnostics page says so; running without it (`-accel off`) is offered but is
 slow and **not tested** (see the test matrix).
@@ -86,7 +88,7 @@ slow and **not tested** (see the test matrix).
 `assets/runtime-manifest.json` pins the engine, adb and the images known when the release was made (revision, URL,
 size, SHA-1, licence id). `ImageCatalog` adds images Google has published since: the setup page reads Google's three
 system-image indexes, keeps finished releases (no betas or canaries, judged by name) that the pinned engine can run,
-and caches the list in `config/android-versions.json`. On first run `SetupPage`:
+and caches the list in `config/android-versions.json`. On first run the setup page:
 
 1. shows the hardware summary and lets the user pick an image (AOSP is the default; Google APIs and Google Play
    images are opt-in);
@@ -121,14 +123,16 @@ of it.
 
 ### 2.5 Display and input
 
-`FrameStream` subscribes to the engine's screen stream (only while the Device page is visible and Android is
-running). `AndroidScreen` copies frames into a `WriteableBitmap` with one pending UI update at a time, so a slow UI
-never queues frames. Frames arrive already rotated; `ScreenMapper` maps window coordinates to the Android panel
-(including the three rotations) and tells the caller when a click lands in the letterbox.
+`FrameStream` subscribes to the engine's screen stream (only while the Android screen is visible and Android is
+running). The engine writes the pixels into a memory-mapped file (`data/tmp/screen-<id>.raw`) and sends only a short
+notification over gRPC. `AndroidScreen` copies each frame into an image for the graphics card and keeps only the newest
+one, so a slow UI never queues frames. Frames arrive already rotated; `ScreenMapper` maps window coordinates to the
+Android panel (including the three rotations) and tells the caller when a click lands in the letterbox.
 
 Input paths:
 
-* **Mouse → touch**, with multi-touch (several pointers → several finger ids). Right button = Back, middle = Home.
+* **Mouse and touch screen → touch**, with multi-touch (several pointers → several finger ids). Right button = Back,
+  middle = Home.
 * **Wheel → scroll.** The engine's wheel event does not reach apps, so `ScrollGesture` performs a short synthetic
   finger drag instead (measured; the unit tests and the E2E "wheel" check cover it).
 * **Keyboard.** Special keys use the engine's key events; printable ASCII is typed as text; anything else is
@@ -151,7 +155,7 @@ the Windows side of a transfer is a path the user picks.
 
 `NetworkDiagnostics` tests DNS and HTTPS from Windows and from Android and reports each separately.
 `SystemReport` produces the support bundle (system summary, logs, crash reports, settings); it removes the Windows
-user name, machine name and profile path, and bearer tokens never reach the logs (`Log.Scrub`).
+user name, machine name and profile path, and bearer tokens never reach the logs (`log::scrub`).
 
 ## 3. Security model
 
@@ -169,17 +173,18 @@ user name, machine name and profile path, and bearer tokens never reach the logs
 
 ## 4. Process and thread rules worth knowing
 
-* UI thread: Avalonia only. All engine/adb work is async and cancellable.
+* The window thread only draws and reads input. All engine/adb work runs on a tokio runtime and is cancellable; results
+  come back to the window as messages.
 * One NovaDroid per folder (named mutex keyed on the folder path); a second launch of the same folder shows "NovaDroid is
   already open from this folder." and exits. Two copies of the folder in different places can run side by side.
-* Unhandled exceptions write `logs/crashes/*.txt` and show a message that names the file.
-* Closing the window while Android runs shows "Shutting down Android safely…" and exits when the power-off finished
-  (measured 6.4 s in the last check).
+* An error in one action of the window is logged and shown, and NovaDroid keeps running. An error that stops NovaDroid
+  writes `logs/crashes/*.txt` and shows a message that names the folder.
+* Closing the window while Android runs shows "Shutting down Android safely…" and exits when the power-off finished.
 
 ## 5. Where the tests are
 
-| Project | What it covers |
+| Crate | What it covers |
 |---|---|
-| `tests/NovaDroid.Core.Tests` | 186 fast unit tests: planner, input mapping, scroll gesture, key maps, binary-XML parsing (including fuzzing), APK inspection, adb quoting and output parsing, engine arguments, AVD privacy defaults, instance backup/restore, installer (fake HTTP: checksum, resume, zip-slip, licence gate), logging/redaction |
-| `tests/NovaDroid.E2E` | End-to-end against the real engine: boot, frames, network, APK install/list/launch/uninstall, touch, multitouch, wheel, keyboard, navigation, clipboard, app internet, audio, rotation, screenshot, files, storage, persistence, crash recovery, resolution change, moving the folder, backup/restore, shutdown |
+| `crates/core` (`src/tests`) | 134 fast unit tests (with one in `crates/app`): planner, input mapping, scroll gesture, key maps, binary-XML parsing (including fuzzing), APK inspection, adb quoting and output parsing, engine arguments, AVD privacy defaults, instance backup/restore, installer (fake HTTP: checksum, resume, zip-slip, licence gate), logging/redaction |
+| `crates/e2e` | End-to-end against the real engine: boot, frames, network, APK install/list/launch/uninstall, touch, multitouch, wheel, keyboard, navigation, clipboard, app internet, audio, rotation, screenshot, files, storage, persistence, crash recovery, resolution change, moving the folder, backup/restore, shutdown |
 | GUI checks | Done by driving the real window with UI Automation and posted window messages; see [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) |

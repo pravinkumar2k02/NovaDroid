@@ -8,10 +8,11 @@
 param(
     [string]$Sdk = $(if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }),
     [string]$Jdk = $env:NOVADROID_JDK,
-    [string]$Out = (Join-Path $env:USERPROFILE 'NovaDroidBuild\guest')
+    [string]$Out
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+if (-not $Out) { $Out = Join-Path $repo 'artifacts\guest' }
 
 if (-not $Jdk) {
     $Jdk = Get-ChildItem (Join-Path $env:USERPROFILE '.jdks') -Directory -ErrorAction SilentlyContinue |

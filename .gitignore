@@ -14,3 +14,4 @@ logs/
 *.apk
 *.keystore
 local.properties
+target/
