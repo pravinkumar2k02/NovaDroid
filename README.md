@@ -4,7 +4,7 @@ A portable Android emulator for Windows. Unzip the folder anywhere (a USB drive 
 and get a real Android (version 9 up to the newest release) you can install APKs into, with internet, sound, keyboard, mouse and touch input.
 There is no installer, no Windows service and no registry change; every file lives inside the folder.
 
-**Status: 0.4.0, pre-release, lightly tested.** 0.4.0 is a rewrite in Rust with a new look; it reads the settings, instances and data of 0.3.0.
+**Status: 0.4.1, pre-release, lightly tested.** 0.4.0 was a rewrite in Rust with a new look, and 0.4.1 fixes sound, full screen and the Settings window. It reads the settings, instances and data of 0.3.0 and later.
 See [what is and is not verified](#what-has-been-verified).
 
 ## How it works, in one honest paragraph
@@ -30,7 +30,7 @@ Read [docs/LICENSING-AND-GOOGLE.md](docs/LICENSING-AND-GOOGLE.md) before relying
 
 ## Quick start
 
-1. Download `NovaDroid-0.4.0-win-x64-portable.zip` from the Releases page and unzip it somewhere with a short plain path
+1. Download `NovaDroid-0.4.1-win-x64-portable.zip` from the Releases page and unzip it somewhere with a short plain path
    (for example `D:\NovaDroid`). Avoid cloud-synced folders such as OneDrive and paths with non-English characters.
 2. Run `NovaDroid.exe`. The release is **not code-signed**, so Windows SmartScreen may say "Windows protected your PC";
    choose *More info → Run anyway* if you trust where you got it. Check the SHA-256 in the release notes first.
@@ -43,7 +43,7 @@ Read [docs/LICENSING-AND-GOOGLE.md](docs/LICENSING-AND-GOOGLE.md) before relying
    "Nova Test" with a text field you can type into. For real apps, use APKs you trust; an open-source catalogue such as
    F-Droid is a good place to start. ARM-only apps will not install on the default AOSP image.
 
-## Features (0.4.0)
+## Features (0.4.1)
 
 * One window laid out like a phone emulator: Android in the middle, a toolbar down the right (volume, full screen, keyboard
   mapping, APK install, screenshot, files, instances, rotate, power; back, home, recents) and the other pages behind the
@@ -80,7 +80,8 @@ Details, with the result of every check and the platforms that were not covered,
   booted to its home screen, and Android 11 (AOSP) passed boot, app install, input and rotation checks.
 * **0.3.0:** 186 unit tests pass, and Android 17 (AOSP) passed the same boot, app install, input and rotation checks.
 * **0.4.0:** 134 unit tests pass, and the end-to-end suite was run with Android 16 (AOSP) on the NVIDIA PC; see the test results.
-  Downloading Google's files was not run for real with this version.
+  Downloading Google's files was tried once, after the release: two Android 17.2 images came down and the Google Play one started.
+* **0.4.1:** 136 unit tests pass, and all 26 end-to-end checks passed with Android 16 (AOSP) on the NVIDIA PC.
 * **Not tested at all:** Windows 10, running without hardware virtualization, software-only
   graphics, the Google APIs images, Google sign-in and the Play Store, ARM-app translation, the
   microphone and camera, running two instances at once, and a fresh-PC first-run through the Setup page.

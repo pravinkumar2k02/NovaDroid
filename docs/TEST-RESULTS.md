@@ -1,4 +1,22 @@
-# Test results – NovaDroid 0.4.0
+# Test results – NovaDroid 0.4.1
+
+## 0.4.1 (2026-12-31): sound, full screen, Settings window
+
+Same PC as 0.4.0, mains power.
+
+| Check | Result |
+|---|---|
+| Unit tests | PASS: 136 of 136 |
+| End-to-end suite, full run | PASS: 26 of 26 |
+| Sound before: the emulator's own Windows output, recorded | A test tone broke 5–8 times a second, with both of the emulator's Windows outputs |
+| Sound now: a 40 s tone played by NovaDroid, recorded (two runs) | 2 and 4 skips. In the second run all 4 were in the first 0.4 s, none in the rest |
+| Android's media volume | Started at 5 of 15; at 15 the recording was 32 dB louder. Raised once on first start |
+| Mute button | PASS: the recording was silent |
+| Full screen from a normal and from a maximised window | PASS: picture 1920×1080, no border; F11 and the top-edge button both return to the window as it was |
+| Settings → Instances stays still | PASS: 8 identical pictures at each of four window sizes (before, the last button jumped between two lines) |
+| Listening to the sound by ear; the F11 key and mouse of a real person | NOT TESTED (recordings and posted window messages were used) |
+| Instance with the microphone on | NOT TESTED; it keeps the emulator's own sound output |
+| Changing the Windows output device while sound plays; more than one monitor | NOT TESTED |
 
 ## 0.4.0 (2026-12-31): the Rust rewrite
 
@@ -33,7 +51,8 @@ be renamed) and `shutdown` found adb still running. The Rust version passes both
 | Install APK, Keyboard mapping, Screenshots, File sharing, Diagnostics pages | Opened and looked at before the final layout change; their buttons were not tried |
 | Dragging the window, resizing by its edges with a real mouse | NOT TESTED |
 | Setup page on an empty folder: PC details, Google's list of Android versions, licence text (packaged program) | PASS |
-| Downloading Google's files with the Rust code; key-mapping editor; file pickers | NOT TESTED |
+| Downloading two Android 17.2 images from the Setup page, done after the release | PASS: the Google Play one started |
+| Key-mapping editor; file pickers | NOT TESTED |
 | Frame rates above 60; effect of turning VSync off | NOT TESTED |
 
 ## 0.3.0 (2026-12-11)

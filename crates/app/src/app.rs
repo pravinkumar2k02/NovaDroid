@@ -12,7 +12,7 @@ use eframe::egui::{
 use nova_core::diagnostics;
 use nova_core::emulation::{EmulatorState, stage_text};
 use nova_core::guest::{DEFAULT_FOLDER, FileSharing, is_bundle};
-use nova_core::hardware::{memory, set_mute};
+use nova_core::hardware::memory;
 use nova_core::{CancellationToken, Error, log};
 
 use crate::context::{Ctx, Dialog, Request};
@@ -99,6 +99,10 @@ pub struct NovaApp {
     current: PageId,
     navigated: Instant,
     full_screen: bool,
+    /// The window was maximized when full screen began, and is maximized again after it.
+    maximized_before: bool,
+    /// The button that leaves full screen is showing.
+    exit_shown: bool,
     muted: bool,
     rotation: i32,
     stats: Stats,
@@ -120,6 +124,8 @@ impl NovaApp {
             current: PageId::Home,
             navigated: Instant::now(),
             full_screen: false,
+            maximized_before: false,
+            exit_shown: false,
             muted: false,
             rotation: 0,
             stats: Stats::default(),
@@ -224,13 +230,54 @@ impl NovaApp {
             return;
         }
         self.full_screen = full_screen;
+        self.exit_shown = false;
         if full_screen {
             self.navigate(PageId::Home);
+            // A maximized window without a frame is held to the area above the taskbar even in full
+            // screen, which leaves black borders. So it is restored first and maximized again after.
+            self.maximized_before = self.ctx.egui.input(|i| i.viewport().maximized).unwrap_or(false);
+            if self.maximized_before {
+                self.ctx.egui.send_viewport_cmd(ViewportCommand::Maximized(false));
+            }
         }
         self.ctx.egui.send_viewport_cmd(ViewportCommand::Fullscreen(full_screen));
+        // Saying again that there is no frame makes the drop shadow follow the new mode. The shadow
+        // is drawn with a black line along the top, which full screen must not have.
+        self.ctx.egui.send_viewport_cmd(ViewportCommand::Decorations(false));
         if full_screen {
-            self.ctx.toast("Press F11 to leave full screen.");
+            self.ctx.toast("To leave full screen, move the mouse to the top edge or press F11.");
+        } else if self.maximized_before {
+            self.ctx.egui.send_viewport_cmd(ViewportCommand::Maximized(true));
         }
+    }
+
+    /// Full screen has no toolbar, so a way out appears when the mouse reaches the top edge.
+    fn exit_button(&mut self, ctx: &egui::Context) {
+        const EDGE: f32 = 3.0;
+        const BAND: f32 = 60.0;
+        let top = ctx.content_rect().top();
+        let (pointer, held) = ctx.input(|i| (i.pointer.latest_pos(), i.pointer.any_down()));
+        // It stays while the mouse is close enough to travel to it. A drag does not bring it up.
+        let reach = if self.exit_shown { BAND } else { EDGE };
+        self.exit_shown = pointer.is_some_and(|p| p.y <= top + reach) && (self.exit_shown || !held);
+        if !self.exit_shown {
+            return;
+        }
+        let colors = if ctx.global_style().visuals.dark_mode { &theme::DARK } else { &theme::LIGHT };
+        egui::Area::new(egui::Id::unique("exit-full-screen"))
+            .order(egui::Order::Foreground)
+            .anchor(Align2::CENTER_TOP, vec2(0.0, 8.0))
+            .show(ctx, |ui| {
+                let (rect, response) = ui.allocate_exact_size(vec2(180.0, 36.0), Sense::CLICK);
+                response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Exit full screen"));
+                let fill = if response.hovered() { colors.card_hover } else { colors.card };
+                ui.painter().rect_filled(rect, 18.0, fill);
+                let font = FontId::proportional(14.0);
+                ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Exit full screen (F11)", font, colors.text);
+                if response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                    self.set_full_screen(false);
+                }
+            });
     }
 
     fn toggle_power(&mut self) {
@@ -268,8 +315,8 @@ impl NovaApp {
     }
 
     fn toggle_mute(&mut self) {
-        let Some(engine) = self.ctx.services.current().and_then(|s| s.engine_process()) else { return };
-        if set_mute(engine.id(), !self.muted) {
+        let Some(session) = self.ctx.services.current() else { return };
+        if session.set_muted(!self.muted) {
             self.muted = !self.muted;
         } else {
             self.ctx.toast("Android has not played any sound yet.");
@@ -861,6 +908,9 @@ impl NovaApp {
             .rect;
 
         self.show_toast(&ctx, area);
+        if self.full_screen && !self.closing {
+            self.exit_button(&ctx);
+        }
         if !self.closing {
             self.pages.settings.show(&mut self.ctx, &ctx);
         }

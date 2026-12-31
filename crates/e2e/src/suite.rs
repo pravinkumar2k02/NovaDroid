@@ -12,7 +12,7 @@ use nova_core::control::{EmulatorControl, FrameInfo, FrameStream, TouchPoint};
 use nova_core::diagnostics::{self, CheckState};
 use nova_core::emulation::{AdbServer, EmulatorSession, EmulatorState, InstanceManager};
 use nova_core::guest::{AdbClient, AppManager, DEFAULT_FOLDER, DeviceProfile, FileSharing, quote};
-use nova_core::hardware::{HostInfo, VirtualHardware, plan, read_audio, set_mute};
+use nova_core::hardware::{HostInfo, VirtualHardware, plan, read_audio};
 use nova_core::input::ScrollGesture;
 use nova_core::log;
 use nova_core::paths::PortableLayout;
@@ -521,28 +521,32 @@ impl Suite {
     }
 
     async fn audio(&mut self) -> Step {
+        // This program plays Android's sound, so its own entry in the Windows mixer is the one to watch.
+        let own = std::process::id();
+        let session = self.session()?.clone();
+        let peak = self.tone_peak(own).await?;
+        require(peak > 0.001, format!("Windows heard nothing from NovaDroid (peak {peak})"))?;
+        require(session.set_muted(true), "there was nothing to mute")?;
+        millis(500).await; // What was already handed to Windows is still played.
+        let muted = self.tone_peak(own).await;
+        session.set_muted(false);
+        let muted = muted?;
+        require(muted < 0.001, format!("still audible while muted (peak {muted:.3})"))?;
+        Ok(format!("tone reached Windows from NovaDroid (peak {peak:.3}); mute works"))
+    }
+
+    /// Plays the test app's tone and returns the loudest the given program got meanwhile.
+    async fn tone_peak(&mut self, process: u32) -> Result<f32, Failure> {
         self.clear_log().await?;
-        let process = self.session()?.engine_process().ok_or("engine process unknown")?;
         self.command("tone").await?;
-        let (mut peak, mut seen) = (0.0_f32, false);
+        let mut peak = 0.0_f32;
         let started = Instant::now();
-        while started.elapsed() < Duration::from_secs(12) {
-            if let Some(state) = read_audio(process.id()) {
-                seen = true;
-                peak = peak.max(state.peak);
-            }
-            if peak > 0.01 && started.elapsed() > Duration::from_secs(2) {
-                break;
-            }
+        while started.elapsed() < Duration::from_secs(5) {
+            peak = peak.max(read_audio(process).map_or(0.0, |state| state.peak));
             millis(100).await;
         }
         self.wait_for_log("tone head=", 20).await?;
-        require(seen, "the engine has no Windows audio session")?;
-        require(peak > 0.001, format!("audio session peak stayed at {peak}"))?;
-        let muted = set_mute(process.id(), true) && read_audio(process.id()).is_some_and(|s| s.muted);
-        set_mute(process.id(), false);
-        require(muted, "mute did not apply")?;
-        Ok(format!("tone reached Windows audio (peak {peak:.3}); per-app mute works"))
+        Ok(peak)
     }
 
     async fn rotation(&mut self) -> Step {

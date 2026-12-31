@@ -1,6 +1,6 @@
 # NovaDroid architecture
 
-This document describes how NovaDroid 0.4.0 is put together and why. It describes what the code
+This document describes how NovaDroid 0.4.1 is put together and why. It describes what the code
 does today; anything not implemented is listed in [docs/KNOWN-LIMITATIONS.md](docs/KNOWN-LIMITATIONS.md).
 
 ## 1. The one decision everything follows from
@@ -35,11 +35,11 @@ NovaDroid.exe  (desktop app, crates/app)
 nova-core (library, crates/core, no UI code)
    paths         PortableLayout      every path derives from the folder that holds NovaDroid.exe
    config        ConfigStore         settings.json, instances.json, key maps (JSON, atomic writes)
-   hardware      HostInfo, PerformancePlanner   detect CPU/RAM/GPU/virtualization, choose a profile
+   hardware      HostInfo, PerformancePlanner   detect CPU/RAM/GPU/virtualization, choose a profile; Player (sound)
    runtime       RuntimeManifest, RuntimeInstaller, SystemImage   first-run acquisition of Google's files
    emulation     PortableEnvironment, AvdWriter, EngineArguments, EmulatorSession, InstanceManager,
                  AdbServer, ProcessJob   build the VM definition, start/stop/watch the engine
-   control       EmulatorControl, FrameStream   gRPC client: input, screenshots, frames, state
+   control       EmulatorControl, FrameStream   gRPC client: input, screenshots, frames, sound, state
    guest         AdbClient, AppManager, ApkInspector, BinaryXml, FileSharing   work inside Android
    input         KeyMap, ScreenMapper, ScrollGesture   host input → Android touch
    diagnostics   NetworkDiagnostics, SystemReport   checks and the redacted support bundle
@@ -121,13 +121,18 @@ and caches the list in `config/android-versions.json`. On first run the setup pa
 Windows 11 power throttling (EcoQoS) made first boots several times slower; NovaDroid opts its engine processes out
 of it.
 
-### 2.5 Display and input
+### 2.5 Display, sound and input
 
 `FrameStream` subscribes to the engine's screen stream (only while the Android screen is visible and Android is
 running). The engine writes the pixels into a memory-mapped file (`data/tmp/screen-<id>.raw`) and sends only a short
 notification over gRPC. `AndroidScreen` copies each frame into an image for the graphics card and keeps only the newest
 one, so a slow UI never queues frames. Frames arrive already rotated; `ScreenMapper` maps window coordinates to the
 Android panel (including the three rotations) and tells the caller when a click lands in the letterbox.
+
+The engine's own Windows sound output breaks the sound up several times a second, so it is given no output device
+(`QEMU_AUDIO_DRV=none`). `Sound` reads the engine's `streamAudio` gRPC stream and `Player` plays it on the default
+Windows device, following it when it changes. An instance with the microphone on keeps the engine's own output,
+because the microphone needs it.
 
 Input paths:
 

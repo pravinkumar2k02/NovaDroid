@@ -2221,7 +2221,7 @@ checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
 
 [[package]]
 name = "nova-app"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -2240,7 +2240,7 @@ dependencies = [
 
 [[package]]
 name = "nova-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -2267,7 +2267,7 @@ dependencies = [
 
 [[package]]
 name = "nova-e2e"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "nova-core",

@@ -1,4 +1,4 @@
-# Known limitations (0.4.0)
+# Known limitations (0.4.1)
 
 Things that do not work, are unproven, or behave differently from what you might expect. "Not tested" means exactly that:
 the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md](TEST-RESULTS.md) for the evidence.
@@ -41,10 +41,9 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
 * **Light theme**: looked at on all pages; no automated check.
 * **Closing the window while Android runs** was checked once (the window closed and every process was gone after 6.4 s); the
   "Shutting down Android safely…" overlay was not seen during that check.
-* **Downloading Google's files has not been run for real with the 0.4.0 (Rust) code**, neither from the Setup page nor with the
-  end-to-end `setup` command; the tests used files copied from an Android SDK. It is covered by unit tests with a fake server
-  (checksum failure, resume, no licence → no download, zip-slip). The Setup page reading Google's list and showing the licence
-  was checked.
+* **Downloading Google's files is not part of the automated runs of the Rust code**; they use files copied from an Android
+  SDK. It is covered by unit tests with a fake server (checksum failure, resume, no licence → no download, zip-slip). One
+  real download from the Setup page, with 0.4.0, worked (Android 17.2).
 
 ## New in 0.4.0 and only partly checked
 
@@ -56,6 +55,11 @@ the code exists but nobody has run it on real hardware yet. See [TEST-RESULTS.md
   key-mapping editor and the backup file pickers were not clicked through.
 
 ## Behaviour you may notice
+
+* **With the microphone on, sound can crackle.** The emulator's own Windows output broke a test tone 5–8 times a second on the
+  test PC, so NovaDroid normally switches it off and plays the sound itself. The emulator's microphone needs that output, so an
+  instance with the microphone on keeps the old sound.
+* **Full screen is left** with F11, or with the button that appears when the mouse reaches the top edge. Esc is Android's Back.
 
 * **Boots are slow on battery.** The first boot took about 7 minutes on battery and 34–48 seconds on mains power on the test PC.
   NovaDroid opts the engine out of Windows power throttling and warns when it detects battery, but cannot remove the effect.

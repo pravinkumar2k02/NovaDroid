@@ -22,10 +22,11 @@ use super::{
     disable_power_throttling, discovery_directories, engine_arguments, find_free_port, write_avd,
 };
 use crate::config::InstanceConfig;
-use crate::control::EmulatorControl;
+use crate::control::{EmulatorControl, Sound};
 use crate::guest::AdbClient;
 use crate::hardware::{
-    Architecture, VirtualHardware, VirtualizationState, describe_virtualization, detect_virtualization, os_architecture,
+    Architecture, SAMPLE_RATE, VirtualHardware, VirtualizationState, describe_virtualization, detect_virtualization,
+    os_architecture, set_mute,
 };
 use crate::paths::PortableLayout;
 use crate::runtime::{SystemImage, read_properties};
@@ -35,6 +36,11 @@ use crate::{Error, Result, log, text};
 const BOOT_TIMEOUT: Duration = Duration::from_secs(12 * 60);
 const UNACCELERATED_BOOT_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const TAIL_LINES: usize = 200;
+/// Android starts with its media volume at a third, which is hard to hear. It is raised to the top once
+/// for each set of data; after that the user's own choice stays.
+const RAISE_VOLUME_ONCE: &str = "[ \"$(settings get global novadroid_volume_raised)\" = 1 ] || \
+    { { cmd audio set-volume 3 15 || media volume --stream 3 --set 15; } >/dev/null 2>&1 && \
+    settings put global novadroid_volume_raised 1; }";
 
 /// What the window needs to know about a session at one moment.
 #[derive(Clone, Debug, Default)]
@@ -120,6 +126,8 @@ pub struct EmulatorSession {
     status: Mutex<SessionSnapshot>,
     adb: Mutex<Option<AdbClient>>,
     control: Mutex<Option<Arc<EmulatorControl>>>,
+    /// Present while NovaDroid plays Android's sound itself.
+    sound: Mutex<Option<Sound>>,
     processes: Mutex<Processes>,
     engine_log: Arc<Mutex<EngineLog>>,
     boot_cancellation: Mutex<CancellationToken>,
@@ -147,6 +155,7 @@ impl EmulatorSession {
             status: Default::default(),
             adb: Default::default(),
             control: Default::default(),
+            sound: Default::default(),
             processes: Default::default(),
             engine_log: Default::default(),
             boot_cancellation: Default::default(),
@@ -194,6 +203,15 @@ impl EmulatorSession {
     /// The running virtual machine process.
     pub fn engine_process(&self) -> Option<ProcessHandle> {
         lock(&self.processes).engine.clone().filter(|p| !p.has_exited())
+    }
+
+    /// Mutes Android's sound without touching the system volume. False while there is nothing to mute.
+    pub fn set_muted(&self, muted: bool) -> bool {
+        if let Some(sound) = lock(&self.sound).as_ref() {
+            sound.set_muted(muted);
+            return true;
+        }
+        self.engine_process().is_some_and(|engine| set_mute(engine.id(), muted))
     }
 
     pub fn engine_log_file(&self) -> PathBuf {
@@ -415,6 +433,12 @@ impl EmulatorSession {
             .stderr(Stdio::piped())
             .creation_flags(CREATE_NO_WINDOW);
         apply_environment(&mut command, &self.layout, adb_port)?;
+        // NovaDroid plays the sound itself, so the engine gets no output device. That also takes away
+        // the engine's microphone, so an instance that uses it keeps the engine's own output.
+        let own_sound = instance.audio && !instance.microphone;
+        if own_sound {
+            command.env("QEMU_AUDIO_DRV", "none").env("QEMU_AUDIO_DAC_FIXED_FREQ", SAMPLE_RATE.to_string());
+        }
 
         self.set_state(EmulatorState::Starting, BootStage::LaunchingEngine);
         log::info("engine", format!("Starting '{}': {}", instance.name, arguments.join(" ")));
@@ -501,6 +525,9 @@ impl EmulatorSession {
             status.boot_duration = Some(started.elapsed());
             status.started_at = Some(Local::now());
         }
+        if own_sound {
+            *lock(&self.sound) = self.control().map(Sound::start);
+        }
         self.set_state(EmulatorState::Running, BootStage::Ready);
         log::info(
             "engine",
@@ -510,6 +537,14 @@ impl EmulatorSession {
                 started.elapsed().as_secs_f64()
             ),
         );
+        if instance.audio {
+            let adb = adb.clone();
+            tokio::spawn(async move {
+                if let Err(error) = adb.shell(RAISE_VOLUME_ONCE).await {
+                    log::warn_with("audio", "Android's media volume could not be raised", error.detail());
+                }
+            });
+        }
         let watched = lock(&self.processes).engine.clone().unwrap_or_else(|| launcher.clone());
         tokio::spawn(Arc::clone(self).watch(watched, launch));
         Ok(())
@@ -588,6 +623,7 @@ impl EmulatorSession {
 
         let stage = self.stage();
         self.set_state(EmulatorState::Stopping, stage);
+        lock(&self.sound).take();
         // The engine drops its open calls as it powers off; closing our side first keeps that out of the log.
         if let Some(control) = lock(&self.control).as_ref() {
             control.close();
@@ -620,6 +656,7 @@ impl EmulatorSession {
     }
 
     async fn clean_up(&self) {
+        lock(&self.sound).take();
         if let Some(control) = lock(&self.control).take() {
             control.close();
         }

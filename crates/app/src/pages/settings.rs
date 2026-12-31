@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use eframe::egui::emath::GuiRounding as _;
 use eframe::egui::{self, Align, Align2, FontId, Layout, Margin, RichText, Sense, Stroke, Ui, pos2, vec2};
 use nova_core::config::{AppSettings, AppTheme, CameraMode, GpuMode, InstanceConfig, NetworkMode, PerformanceProfile};
 use nova_core::emulation::{EmulatorState, MAXIMUM_FRAME_RATE, MINIMUM_FRAME_RATE, is_dns_list};
@@ -336,13 +337,23 @@ impl SettingsPage {
 
         let colors = if egui.global_style().visuals.dark_mode { &theme::DARK } else { &theme::LIGHT };
         let screen = egui.content_rect();
-        let size = vec2((screen.width() - 64.0).min(820.0), (screen.height() - 64.0).min(580.0));
+        let size = vec2((screen.width() - 64.0).min(840.0), (screen.height() - 64.0).min(580.0));
         let frame = egui::Frame::new()
             .fill(colors.window)
             .stroke(Stroke::new(1.0, colors.stroke))
             .corner_radius(10)
             .inner_margin(Margin::same(1));
-        egui::Modal::new(egui::Id::unique("settings")).frame(frame).show(egui, |ui| {
+        // Placed from the screen alone. A centred modal is placed from its size in the last frame,
+        // so a row that only just fits wraps, moves the window, fits again, and the window shakes.
+        let corner = (screen.center() - size / 2.0).round_to_pixels(egui.pixels_per_point());
+        let id = egui::Id::unique("settings");
+        let area = egui::Area::new(id)
+            .kind(egui::UiKind::Modal)
+            .sense(Sense::hover())
+            .order(egui::Order::Foreground)
+            .interactable(true)
+            .fixed_pos(corner);
+        egui::Modal::new(id).area(area).frame(frame).show(egui, |ui| {
             ui.set_min_size(size);
             ui.set_max_size(size);
 

@@ -51,7 +51,8 @@ redistributing them. Consequences:
 
 The machine NovaDroid was developed on had already accepted `android-sdk-license` through Android Studio on
 2026-10-23. NovaDroid's own acceptance flow was exercised in 0.1.0 by the `setup` command of the end-to-end tool, not by
-clicking through the Setup page on a clean PC, and not at all in 0.4.0 (see [TEST-RESULTS.md](TEST-RESULTS.md)).
+clicking through the Setup page on a clean PC. With 0.4.0 the Setup page was used once for a real download (see
+[TEST-RESULTS.md](TEST-RESULTS.md)).
 
 ## Google accounts, Play and certification
 

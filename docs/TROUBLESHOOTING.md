@@ -62,6 +62,10 @@ Logs live in `logs/` (NovaDroid log per day, `engine-<instance>.log` for the And
   markers on the Keyboard mapping page show where taps will land.
 * **No sound**: check the per-app volume of NovaDroid in the Windows volume mixer and that Sound output is on for the instance (Settings → Device settings).
   The microphone is off unless you turn it on and confirm.
+* **Sound is quiet**: turn Android's own volume up with the volume button on the right. NovaDroid sets it to the highest step
+  once, the first time it starts an instance.
+* **Sound crackles**: turn the instance's microphone off if you do not need it (Settings → Device settings). With the microphone
+  on, the emulator plays the sound itself, and its output breaks up.
 
 ## APK install problems
 
